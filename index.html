@@ -225,6 +225,8 @@ footer a{color:var(--pr)}
 .trbox{display:flex;gap:14px;align-items:center}
 .trring{width:84px;height:84px;border-radius:50%;border:7px solid var(--pr);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
 .trring b{font:700 26px Georgia,serif;line-height:1}.trring span{font-size:11px;color:var(--mu)}
+.wz{display:flex;gap:6px;margin:6px 0}.wz i{flex:1;height:5px;border-radius:3px;background:var(--br)}.wz i.on{background:var(--pr)}
+.pill.esc{background:#E3F4EA;color:#1B7F4F}.pill.dup{background:#FFF4E0;color:#7A4B00}.pill.ghost{background:var(--br);color:var(--mu)}.pill.cmp{background:#E8F1EC;color:#2D6A4F}
 </style>
 </head>
 <body>
@@ -274,7 +276,7 @@ const CC={...NGS,...OTH};
 const stOpts=()=>'<optgroup label="Nigeria">'+Object.keys(NGS).map(c=>`<option>${c}</option>`).join('')+'</optgroup><optgroup label="Other countries">'+Object.keys(OTH).map(c=>`<option>${c}</option>`).join('')+'</optgroup>';
 const ROLE={buyer:'Buyer / Renter',agent:'Agent',landlord:'Landlord',inspector:'Inspector'};
 const MAPLIB=window.L;
-let me=null,prof=null,L=[],PM={},FV=new Set(),INS=[],RT={},isAdm=false,pmap=null,pmk=null,dmap=null,TH=[],MG=[],RD={},NM={},curTh=null,gch=null,toastT=null,mode='all',vo=false,av=false,dof=false,sv=false,near=null,view='list',ch=null,map=null,layer=null,PG=null,SEEN=new Set();
+let me=null,prof=null,L=[],PM={},FV=new Set(),INS=[],RT={},isAdm=false,pmap=null,pmk=null,dmap=null,TH=[],MG=[],RD={},NM={},curTh=null,gch=null,toastT=null,mode='all',vo=false,av=false,dof=false,escf=false,sv=false,near=null,view='list',ch=null,map=null,layer=null,PG=null,SEEN=new Set();
 $('city').insertAdjacentHTML('beforeend',stOpts());
 
 const isSp=l=>PM[l.id]>Date.now();
@@ -312,9 +314,9 @@ async function loadAll(){
 /* ---------- list + map ---------- */
 function list(){
   const useTot=$('mvt')?.checked,c=$('city').value,t=$('type').value,mx=+$('max').value||1e15,qq=($('q').value||'').trim().toLowerCase();
-  let r=L.filter(l=>(mode=='all'||l.mode==mode)&&(!c||l.city==c)&&(!t||l.type==t)&&(!qq||[l.title,l.area,l.city,l.description,l.type].join(' ').toLowerCase().includes(qq))&&(useTot&&l.mode=='rent'?(mvCost(l).set&&mvCost(l).total<=mx):l.price<=mx)&&(!vo||l.profiles?.verified)&&(!av||!isGone(l))&&(!dof||l.direct_owner)&&(!sv||FV.has(l.id)));
+  let r=L.filter(l=>(mode=='all'||l.mode==mode)&&(!c||l.city==c)&&(!t||l.type==t)&&(!qq||[l.title,l.area,l.city,l.description,l.type].join(' ').toLowerCase().includes(qq))&&(useTot&&l.mode=='rent'?(mvCost(l).set&&mvCost(l).total<=mx):l.price<=mx)&&(!vo||l.profiles?.verified)&&(!av||!isGone(l))&&(!dof||l.direct_owner)&&(!escf||l.escrow_ready)&&(!sv||FV.has(l.id)));
   r.forEach(l=>{l._d=near&&l.lat!=null?km(near,[l.lat,l.lng]):null});
-  if(near)r.sort((a,b)=>(a._d??1e9)-(b._d??1e9));else r.sort((a,b)=>(lvl(b.profiles)+(b.ownership_verified?1:0))-(lvl(a.profiles)+(a.ownership_verified?1:0)));
+  if(near)r.sort((a,b)=>(a._d??1e9)-(b._d??1e9));else r.sort((a,b)=>rankScore(b)-rankScore(a));
   const so=$('sort')?.value;
   if(so){const key=l=>so=='mv'&&l.mode=='rent'?mvCost(l).total:Number(l.price);if(so=='new')r.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));else r.sort((a,b)=>so=='phl'?key(b)-key(a):key(a)-key(b))}
   r=[...r.filter(l=>!isGone(l)),...r.filter(isGone)];
@@ -326,6 +328,7 @@ function tg(k){
   if(k=='vo')vo=!vo;
   else if(k=='av')av=!av;
   else if(k=='dof')dof=!dof;
+  else if(k=='esc')escf=!escf;
   else if(k=='sv'){if(!me)return authM();sv=!sv}
   else if(k=='nr'){
     if(near){near=null}else{navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{near=[p.coords.latitude,p.coords.longitude];render()},()=>alert('Allow location access to sort by distance.')):alert('Location not supported.');return}
@@ -334,7 +337,7 @@ function tg(k){
 }
 function render(){
   $('tabs').innerHTML=[['all','All'],['buy','Buy'],['rent','Rent'],['flip','Flip deals']].map(([k,v])=>`<button class="tab${mode==k?' on':''}" onclick="mode='${k}';render()">${v}</button>`).join('')
-    +`<button class="tab own${dof?' on':''}" onclick="tg('dof')">🏠 Direct from Owner</button>`+chip('vo','✔ Verified',vo)+chip('av','🟢 Available only',av)+chip('sv','♥ Saved',sv)+chip('nr','📍 Near me',!!near)
+    +`<button class="tab own${dof?' on':''}" onclick="tg('dof')">🏠 Direct from Owner</button>`+chip('esc','🔒 Escrow Available',escf)+chip('vo','✔ Verified',vo)+chip('av','🟢 Available only',av)+chip('sv','♥ Saved',sv)+chip('nr','📍 Near me',!!near)
     +`<button class="tab${view=='map'?' on':''}" onclick="view=view=='map'?'list':'map';render()">🗺 Map</button><button class="tab" onclick="insM()">🔎 Inspectors</button>`;
   const r=list();
   $('rc').textContent=r.length+(r.length==1?' home':' homes');
@@ -344,7 +347,7 @@ function render(){
 function card(l){
   const m=(l.media||[]).find(x=>x.kind=='image'),sp=isSp(l),MD={buy:'For sale',rent:'For rent',flip:'Flip deal'};
   const specs=[l.beds?`🛏 ${l.beds} bd`:'',l.baths?`🛁 ${l.baths} ba`:'',l.size_sqm?`📐 ${Number(l.size_sqm).toLocaleString()} sqm`:''].filter(Boolean).join(' <i>|</i> ')||esc(l.type);
-  return `<div class="card${sp?' sp':''}${isGone(l)?' gone':''}" onclick="show(${l.id})"><div class="img"${m?` style="background-image:url('${mu(m.path)}')"`:''}>${m?'':'<span class="ph">🏠</span>'}${vb(l)}${sp?'<span class="tag b">SPONSORED</span>':''}${isGone(l)?`<span class="soldb">${ST_LBL(l)}</span>`:l.status=='under_offer'?'<span class="tag b">UNDER OFFER</span>':''}<span class="fv" onclick="event.stopPropagation();fav(${l.id})">${FV.has(l.id)?'♥':'♡'}</span></div><div class="cb"><div class="pr">${N(isGone(l)&&l.sold_price?l.sold_price:l.price)}${l.mode=='rent'?'<small> /yr</small>':''}${isGone(l)?`<small> · ${l.status=='sold'?'sold':'rented'}</small>`:''}</div>${l.mode=='rent'?mvLine(l):''}<div class="ad">${esc(l.title)}</div><div class="mu">${l.area?esc(l.area)+', ':''}${esc(l.city)}${l._d!=null?' · '+l._d.toFixed(1)+' km':''}</div><div class="spc">${specs}</div>${trRow(l)}<span class="pill ${l.mode}">${MD[l.mode]}${l.mode=='flip'?' 🔥':''}</span>${isGone(l)?'':dropPill(l)}</div>${cact(l)}</div>`;
+  return `<div class="card${sp?' sp':''}${isGone(l)?' gone':''}" onclick="show(${l.id})"><div class="img"${m?` style="background-image:url('${mu(m.path)}')"`:''}>${m?'':'<span class="ph">🏠</span>'}${vb(l)}${sp?'<span class="tag b">SPONSORED</span>':''}${isGone(l)?`<span class="soldb">${ST_LBL(l)}</span>`:l.status=='under_offer'?'<span class="tag b">UNDER OFFER</span>':''}<span class="fv" onclick="event.stopPropagation();fav(${l.id})">${FV.has(l.id)?'♥':'♡'}</span></div><div class="cb"><div class="pr">${N(isGone(l)&&l.sold_price?l.sold_price:l.price)}${l.mode=='rent'?'<small> /yr</small>':''}${isGone(l)?`<small> · ${l.status=='sold'?'sold':'rented'}</small>`:''}</div>${l.mode=='rent'?mvLine(l):''}<div class="ad">${esc(l.title)}</div><div class="mu">${l.area?esc(l.area)+', ':''}${esc(l.city)}${l._d!=null?' · '+l._d.toFixed(1)+' km':''}</div><div class="spc">${specs}</div>${flagRow(l)}${trRow(l)}<span class="pill ${l.mode}">${MD[l.mode]}${l.mode=='flip'?' 🔥':''}</span>${isGone(l)?'':dropPill(l)}</div>${cact(l)}</div>`;
 }
 function drawMap(r){
   const el=$('map');
@@ -432,8 +435,8 @@ function show(id){
    <div><b>${esc(l.title)}</b></div>
    <div class="mu">📍 ${l.area?esc(l.area)+', ':''}${esc(l.city)} · ${ago}</div>
    <div style="margin-top:10px"><span class="chip">${esc(l.type)}</span>${l.title_doc?`<span class="chip">📄 ${esc(l.title_doc)}</span>`:''}${v>=1?'<span class="chip">✔ Verified lister</span>':''}</div>
-   ${feesBlk(l)}${l.direct_owner&&l.mode=='rent'&&!(Number(l.agency_fee)>0)?'<div class="note" style="background:#D8F0F4;color:#0E5566">🏠 Direct from owner: <b>no agency fee</b></div>':''}<div class="sec"><h3>About this property</h3><div class="abt" id="abt">${esc(l.description||'No description yet.')}</div>${(l.description||'').length>220?'<a class="mu" style="cursor:pointer;text-decoration:underline" onclick="$(\'abt\').classList.toggle(\'open\');this.remove()">Show more</a>':''}</div>
-   <div class="sec"><h3>Facts &amp; features</h3><div class="facts">${fact('Type',l.type)}${fact('Bedrooms',l.beds)}${fact('Bathrooms',l.baths)}${fact('Size',l.size_sqm?l.size_sqm+' sqm':'')}${fact('Price per sqm',sqmP)}${fact('Title document',l.title_doc)}${fact('Listing',MODE[l.mode])}${fact('State',l.city)}</div>${(l.features||[]).length?`<div style="margin-top:12px">${l.features.map(f=>`<span class="chip">✓ ${esc(f)}</span>`).join('')}</div>`:''}</div>
+   ${dupBox(l)}${qBox(l)}${escFlagNote(l)}${feesBlk(l)}${l.direct_owner&&l.mode=='rent'&&!(Number(l.agency_fee)>0)?'<div class="note" style="background:#D8F0F4;color:#0E5566">🏠 Direct from owner: <b>no agency fee</b></div>':''}<div class="sec"><h3>About this property</h3><div class="abt" id="abt">${esc(l.description||'No description yet.')}</div>${(l.description||'').length>220?'<a class="mu" style="cursor:pointer;text-decoration:underline" onclick="$(\'abt\').classList.toggle(\'open\');this.remove()">Show more</a>':''}</div>
+   <div class="sec"><h3>Facts &amp; features</h3><div class="facts">${fact('Type',l.type)}${fact('Bedrooms',l.beds)}${fact('Bathrooms',l.baths)}${fact('Size',l.size_sqm?l.size_sqm+' sqm':'')}${fact('Price per sqm',sqmP)}${fact('Title document',l.title_doc)}${fact('Listing',MODE[l.mode])}${fact('State',l.city)}${fact('Address',l.address_line)}${fact('Agency fee',agencyTxt(l))}${fact('Listed by',OWN_SHORT[l.ownership_status]||'')}</div>${(l.features||[]).length?`<div style="margin-top:12px">${l.features.map(f=>`<span class="chip">✓ ${esc(f)}</span>`).join('')}</div>`:''}</div>
    ${flip}
    ${pay&&l.mode=='buy'?pay:''}
    <div class="sec" id="vaultbox"></div>
@@ -456,10 +459,22 @@ function postM(l){
   if(!me)return authM();
   if(!['agent','landlord'].includes(prof?.role)){alert('Only agents and landlords can list properties. Create an account with that role.');return}
   if(!isAdm&&(prof.kyc_level||0)<1){refreshProf().then(()=>{if((prof.kyc_level||0)>=1)postM(l);else{alert('Complete Basic Verification to start listing (5–10 mins).');kycM()}});return}
-  EDIT=l||null;EM=l?[...(l.media||[])]:[];PG=l&&exactLoc(l)?[l.lat,l.lng]:null;setTimeout(initPin,80);
-  openM(`<h2>${l?'Edit listing':'List a property'}</h2><input id="pt" placeholder="Title e.g. 3-bed flat, Lekki">${prof?.role=='landlord'?`<label class="ownck"><input type="checkbox" id="pown" checked onchange="rfToggle()"> 🏠 <b>I am the owner</b>. List directly, no agent.</label>`:''}<div class="row"><select id="pm" onchange="rfToggle()"><option value="buy">For sale</option><option value="rent">For rent (per year)</option><option value="flip">Flip deal</option></select><select id="py"><option>Flat</option><option>House</option><option>Duplex</option><option>Land</option></select></div><div class="row"><select id="pc" onchange="pcCity()">${stOpts()}</select><input id="pa" placeholder="Area / neighbourhood"></div><div class="row"><input id="pp" type="number" placeholder="Price ₦" oninput="mvPrev()"><input id="pb" type="number" placeholder="Bedrooms"></div><div class="row"><input id="pba" type="number" placeholder="Bathrooms"><input id="psq" type="number" placeholder="Size (sqm)"></div><input id="pif" type="number" placeholder="Inspection fee ₦ (optional, 1,000 to 50,000)"><select id="ptd"><option value="">Title document (if any)</option>${TDOCS.map(t=>`<option>${t}</option>`).join('')}</select><div id="rf" style="display:none"><label class="mu"><b>Move-in fees.</b> Tenants see the full total before they pay.</label><div class="row3"><input id="ffa" type="number" placeholder="Agency fee ₦" oninput="mvPrev()"><input id="ffg" type="number" placeholder="Agreement fee ₦" oninput="mvPrev()"><input id="ffc" type="number" placeholder="Caution fee ₦" oninput="mvPrev()"></div><button class="btn o w" type="button" onclick="suggestFees()">Use common fees (10% agency + 10% agreement)</button><div class="note" id="mvp"></div></div><label class="mu">Features</label><div class="chips">${FEATS.map(f=>`<label class="fc"><input type="checkbox" value="${f}"> ${f}</label>`).join('')}</div><div class="row"><input id="pv" type="number" placeholder="Resale value (flip)"><input id="pr" type="number" placeholder="Repair cost (flip)"></div><textarea id="pd" rows="3" placeholder="Describe the property"></textarea><label class="mu">Drag the pin to the exact spot (or tap the map)</label><div id="pmap"></div><button class="btn o w" onclick="geo()">📍 Use my current location</button><p id="pg" class="mu">If you skip this, the state capital is used.</p><label class="mu">Photos / video (up to 5)</label><div id="em"></div><input id="pf" type="file" accept="image/*,video/*" multiple><button class="btn w" id="ps" onclick="post()">${l?'Save changes':'Publish'}</button><p id="er" class="er"></p>`);
-  if(l)fillForm(l);
-  rfToggle();
+  EDIT=l||null;EM=l?[...(l.media||[])]:[];PG=l&&(l.pin_exact||exactLoc(l))?[l.lat,l.lng]:null;STEP=1;
+  const ll=prof.role=='landlord',elig=(prof.role=='agent'&&(prof.kyc_level||0)>=2)||(ll&&(prof.kyc_level||0)>=1);
+  const OS=ll?[['owner','I am the owner'],['family','Family property. I have the family’s authority to list it'],['developer','Developer or company selling its own units']]:[['mandate','I am an agent. I have the owner’s written authority'],['developer','Developer or company selling its own units']];
+  openM(`<h2>${l?'Edit listing':'List a property'}</h2><div class="wz"><i id="wz1"></i><i id="wz2"></i><i id="wz3"></i><i id="wz4"></i></div><p class="mu" id="wzt" style="margin:0 0 8px"></p>
+  <div class="stp" id="st1"><div class="row"><select id="pm" onchange="rfToggle();dkRender()"><option value="buy">For sale</option><option value="rent">For rent (per year)</option><option value="flip">Flip deal</option></select><select id="py">${['Flat','House','Duplex','Land'].map(t=>`<option>${t}</option>`).join('')}</select></div><input id="pt" placeholder="Title e.g. 3-bed flat, Lekki"><input id="pp" type="number" placeholder="Price ₦" oninput="mvPrev()"><div class="row"><input id="pb" type="number" placeholder="Bedrooms"><input id="pba" type="number" placeholder="Bathrooms"></div><input id="psq" type="number" placeholder="Size (sqm)"><div class="row"><select id="pc" onchange="pcCity()">${stOpts()}</select><input id="pa" placeholder="Area / neighbourhood *"></div><input id="pad" maxlength="120" placeholder="Street or estate (optional, shown to buyers)"></div>
+  <div class="stp" id="st2" style="display:none"><p class="mu" style="margin-top:0"><b>Tap the map or drag the pin to the exact property.</b> This is required. Listings with an exact pin are shown higher.</p><div id="pmap"></div><button class="btn o w" onclick="geo()">📍 Use my current location</button><p id="pg" class="mu">The pin is not set yet.</p><input id="ptr" maxlength="60" placeholder="Document reference (C of O or survey plan number), optional"><p class="mu" style="font-size:12px;margin:0">Helps Nesta spot the same plot listed twice. It is saved as a one-way code, so nobody can read the number.</p></div>
+  <div class="stp" id="st3" style="display:none"><label class="mu"><b>Who is listing this property? *</b></label><select id="pos" onchange="posChg()"><option value="">Choose…</option>${OS.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select>${ll?'<input type="checkbox" id="pown" style="display:none">':''}<label class="ownck" id="pmdw" style="display:none"><input type="checkbox" id="pmd"> I confirm I have the owner’s <b>written authority</b> to list this property and can show it on request.</label>
+  <div id="rf" style="display:none"><label class="mu"><b>Move-in fees</b>. Shown to tenants as the Total Move-in Cost. Leave blank for fees you do not charge.</label><div class="row3"><input id="ffa" type="number" placeholder="Agency fee ₦" oninput="mvPrev()"><input id="ffg" type="number" placeholder="Agreement fee ₦" oninput="mvPrev()"><input id="ffc" type="number" placeholder="Caution fee ₦" oninput="mvPrev()"></div><button class="btn o w" onclick="suggestFees()">Use common fees (10% agency + 10% agreement)</button><div class="note" id="mvp"></div></div>
+  <div id="sf" style="display:none"><label class="mu"><b>Agency fee for buyers *</b></label><div class="row"><input id="pcp" type="number" step="0.5" min="0" max="20" placeholder="Agency fee %"><label class="fc" style="flex:1"><input type="checkbox" id="pnc"> No agency fee</label></div></div>
+  <div id="flipf" class="row" style="display:none"><input id="pv" type="number" placeholder="Resale value (flip)"><input id="pr" type="number" placeholder="Repair cost (flip)"></div>
+  <label class="ownck"><input type="checkbox" id="fdc"> ✔ I have listed <b>every fee</b> the client will pay. No hidden charges. *</label><input id="pif" type="number" placeholder="Inspection fee ₦ (optional, 1,000 to 50,000)">${elig?`<label class="ownck" style="background:var(--pr2);color:var(--tx)"><input type="checkbox" id="pesc" ${l?'':'checked'}> 🔒 <b>Escrow Available</b>. Clients can pay you through Nesta Escrow. Escrow listings rank higher.</label>`:''}</div>
+  <div class="stp" id="st4" style="display:none"><label class="mu"><b>Documents ready *</b>. Tick what you have. Required ones are marked *. Upload them to your Document vault after publishing.</label><div id="dkl" class="chips"></div><select id="ptd"><option value="">Title document type</option>${TDOCS.map(t=>`<option>${t}</option>`).join('')}</select><textarea id="pd" rows="3" placeholder="Describe the property (at least 30 characters) *"></textarea><label class="mu">Features</label><div class="chips">${FEATS.map(f=>`<label class="fc"><input type="checkbox" value="${f}"> ${f}</label>`).join('')}</div><label class="mu">Photos / video (up to 5, at least 1 *)</label><div id="em"></div><input id="pf" type="file" accept="image/*,video/*" multiple></div>
+  <div class="row" style="margin-top:12px"><button class="btn o" id="wzb" onclick="wzGo(-1)">← Back</button><button class="btn" id="wzn" onclick="wzGo(1)">Next →</button><button class="btn" id="ps" onclick="post()" style="display:none">${l?'Save changes':'Publish'}</button></div><p id="er" class="er"></p>`);
+  wzShow();
+  if(l)fillForm(l);else if(ll){$('pos').value='owner';posChg()}
+  rfToggle();dkRender(l?l.docs_checklist:null);
 }
 function geo(){
   navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{PG=[p.coords.latitude,p.coords.longitude];if(pmap){pmap.setView(PG,16);pmk.setLatLng(PG)}$('pg').textContent='📍 Location set. Drag the pin to adjust.'},()=>$('pg').textContent='Could not get your location. Drag the pin instead.'):0;
@@ -484,6 +499,7 @@ function pcCity(){
 async function post(){
   err('');
   const b=$('ps');
+  const badStep=[1,2,3,4].find(n=>wzCheck(n));if(badStep){STEP=badStep;wzShow();return err(wzCheck(badStep))}
   try{
     const title=$('pt').value.trim(),price=parseFloat(String($('pp').value).replace(/[^0-9.]/g,'')),city=$('pc').value;
     if(title.length<3)return err('Add a title (at least 3 characters)');
@@ -499,7 +515,10 @@ async function post(){
     }
     b.textContent='Saving…';
     const c=PG||((EDIT&&EDIT.city==city&&EDIT.lat!=null)?[EDIT.lat,EDIT.lng]:(CC[city]||CC.Lagos));
-    const row={owner_id:me.id,title,description:$('pd').value.trim().slice(0,1000),city,area:$('pa').value.trim()||null,type:$('py').value,mode:$('pm').value,price,beds:parseInt($('pb').value)||0,baths:parseInt($('pba').value)||0,size_sqm:parseInt($('psq').value)||null,title_doc:$('ptd').value||null,direct_owner:!!$('pown')?.checked,inspection_fee:(()=>{const v=parseFloat($('pif').value)||null;if(v&&(v<1000||v>50000))throw new Error('Inspection fee must be between ₦1,000 and ₦50,000');return v})(),agency_fee:fee('ffa'),agreement_fee:fee('ffg'),caution_fee:fee('ffc'),features:[...document.querySelectorAll('.fc input:checked')].map(i=>i.value),lat:c[0],lng:c[1],arv:parseFloat($('pv').value)||null,repair:parseFloat($('pr').value)||null,media};
+    const row={owner_id:me.id,title,description:$('pd').value.trim().slice(0,1000),city,area:$('pa').value.trim()||null,type:$('py').value,mode:$('pm').value,price,beds:parseInt($('pb').value)||0,baths:parseInt($('pba').value)||0,size_sqm:parseInt($('psq').value)||null,title_doc:$('ptd').value||null,direct_owner:!!$('pown')?.checked,address_line:$('pad').value.trim()||null,pin_exact:!!PG,ownership_status:$('pos').value||null,has_mandate:$('pos').value=='mandate'&&$('pmd').checked,fees_disclosed:$('fdc').checked,agency_fee_pct:($('pm').value=='rent')?null:(($('pown')?.checked||$('pnc').checked)?0:(parseFloat($('pcp').value)||null)),docs_checklist:[...document.querySelectorAll('.dk input:checked')].map(i=>i.value),escrow_ready:!!$('pesc')?.checked,confirmed_at:new Date().toISOString(),inspection_fee:(()=>{const v=parseFloat($('pif').value)||null;if(v&&(v<1000||v>50000))throw new Error('Inspection fee must be between ₦1,000 and ₦50,000');return v})(),agency_fee:fee('ffa'),agreement_fee:fee('ffg'),caution_fee:fee('ffc'),features:[...document.querySelectorAll('.fc input:checked')].map(i=>i.value),lat:c[0],lng:c[1],arv:parseFloat($('pv').value)||null,repair:parseFloat($('pr').value)||null,media};
+    const th=await hashRef($('ptr').value);if(th)row.title_ref=th;
+    const dc=await sb.rpc('dup_check',{p_city:city,p_type:$('py').value,p_mode:$('pm').value,p_price:price,p_area:$('pa').value.trim()||null,p_lat:c[0],p_lng:c[1],p_pin:true,p_ref:th||(EDIT?EDIT.title_ref:null)||null,p_exclude:EDIT?EDIT.id:null});
+    if(!dc.error&&dc.data&&dc.data.length&&!confirm('⚠ A similar property is already listed on Nesta:\n\n'+dc.data.slice(0,3).map(d=>'• '+d.title+' ('+d.reason+')').join('\n')+'\n\nIf you have the owner’s authority you can continue. Buyers will see a “similar property” alert on both listings until Nesta reviews it. Continue?'))throw new Error('Publishing cancelled.');
     let q;
     if(EDIT){delete row.owner_id;q=await sb.from('listings').update(row).eq('id',EDIT.id).select('*,profiles!owner_id(name,verified,role,kyc_level)').single()}
     else q=await sb.from('listings').insert(row).select('*,profiles!owner_id(name,verified,role,kyc_level)').single();
@@ -666,7 +685,7 @@ async function inspDone(id){
 /* ---------- admin ---------- */
 async function adminM(t='v'){
   if(!isAdm)return;
-  const tabs=`<div class="tabs">${[['v','KYC'],['o','Ownership'],['r','Credentials'],['p','Sponsored'],['e','Escrow'],['c','Complaints'],['i','Inspections']].map(([k,n])=>`<button class="tab${t==k?' on':''}" onclick="adminM('${k}')">${n}</button>`).join('')}</div>`;
+  const tabs=`<div class="tabs">${[['v','KYC'],['o','Ownership'],['r','Credentials'],['d','Duplicates'],['p','Sponsored'],['e','Escrow'],['c','Complaints'],['i','Inspections']].map(([k,n])=>`<button class="tab${t==k?' on':''}" onclick="adminM('${k}')">${n}</button>`).join('')}</div>`;
   let h='';
   if(t=='v'){
     h=await kycQueue();
@@ -694,6 +713,9 @@ async function adminM(t='v'){
       const CR=['Document is unclear. Please upload again.','Name or company on the document does not match the agent.','Registration number does not match the document.','This document has expired.'];
       h=rows.map((r,i)=>`<div class="note kc"><b>${esc(credLabel(r))}</b> · ${esc(r.reg_number)}<br>Agent account: <b>${esc(r.agent?.name)}</b><br>Name on their ID: <b>${esc(kn[r.user_id]||'not on file')}</b>${r.expiry_date?`<br>Expires: <b>${dayY(r.expiry_date)}</b>`:''}<div class="dg" style="margin-top:8px">${(r.file_paths||[]).map(f=>su[f]?(/\.(jpe?g|png|webp|gif|heic)$/i.test(f)?`<div class="dc"><img src="${su[f]}" alt="" onclick="lbox('${su[f]}')"></div>`:`<div class="dc"><a href="${su[f]}" target="_blank" rel="noopener">Open document ↗</a></div>`):'').join('')}</div><p class="mu" style="margin:10px 0 0"><b>Check:</b> the registration number matches the register, the holder matches this agent, and it has not expired.</p><select id="cs${i}"><option value="">Reject reason (pick one)…</option>${CR.map(x=>`<option>${esc(x)}</option>`).join('')}</select><input id="ct${i}" placeholder="…or type your own reason"><div class="row" style="margin-top:10px"><button class="btn" onclick="creview(${i},true)">✔ Approve</button><button class="btn o" onclick="creview(${i},false)">Reject</button></div></div>`).join('')||'<p class="mu">No pending credentials.</p>';
     }
+  }else if(t=='d'){
+    const {data,error}=await sb.from('dup_flags').select('*').neq('status','dismissed').order('created_at',{ascending:false}).limit(100);
+    h=error?`<p class="er">${esc(error.message)}</p>`:(data||[]).filter(x=>x.listing_id<x.other_id).map(x=>{const a=L.find(k=>k.id==x.listing_id),b=L.find(k=>k.id==x.other_id),nm=k=>k?esc(k.title)+' · '+esc(k.profiles?.name||''):'removed';return `<div class="note"><b>${esc(x.reason)}</b>${x.status=='confirmed'?' <span class="chip">Confirmed duplicate</span>':''}<br>A: ${nm(a)} <a style="cursor:pointer;text-decoration:underline" onclick="show(${x.listing_id})">open</a><br>B: ${nm(b)} <a style="cursor:pointer;text-decoration:underline" onclick="show(${x.other_id})">open</a><div class="row" style="margin-top:8px"><button class="btn o" onclick="dupDecide(${x.id},'different')">Different properties</button><button class="btn" onclick="dupDecide(${x.id},'same')">Same property</button></div></div>`}).join('')||'<p class="mu">No duplicate alerts.</p>';
   }else if(t=='p'){
     const {data,error}=await sb.from('promo_requests').select('*,listings!listing_id(title),profiles!user_id(name)').eq('status','pending').order('created_at');
     h=error?`<p class="er">${esc(error.message)}</p>`:(data||[]).map(p=>`<div class="note"><b>${esc(p.listings?.title)}</b><br>${esc(p.profiles?.name)} · ${p.days} days · ${p.days==30?'₦15,000':'₦5,000'}<div class="row" style="margin-top:8px"><button class="btn" onclick="pa(${p.id},true)">Paid: activate</button><button class="btn o" onclick="pa(${p.id},false)">Dismiss</button></div></div>`).join('')||'<p class="mu">No pending sponsorship requests.</p>';
@@ -1079,7 +1101,7 @@ function fillForm(l){
   $('pv').value=l.arv||'';$('pr').value=l.repair||'';$('pd').value=l.description||'';
   document.querySelectorAll('.fc input').forEach(i=>i.checked=(l.features||[]).includes(i.value));
   if($('pown'))$('pown').checked=!!l.direct_owner;
-  renderEM();rfToggle();
+  fillNew(l);renderEM();rfToggle();
 }
 function renderEM(){
   const e=$('em');if(!e)return;
@@ -1132,8 +1154,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)refres
 const ESC_NAME='Nesta Escrow',ESC_DAYS=7;
 const EST={proposed:'📨 Awaiting acceptance',awaiting_payment:'⏳ Awaiting payment',held:'🔒 Funds held',released:'✔ Released',refunded:'↩ Refunded',disputed:'⚠ Disputed',declined:'✖ Declined',cancelled:'✖ Cancelled'};
 const feeItems=l=>[['Agency fee',l.agency_fee],['Agreement fee',l.agreement_fee],['Caution fee',l.caution_fee]].filter(x=>x[1]>0);
-const dealOK=l=>!isGone(l)&&['agent','landlord'].includes(l.profiles?.role)&&lvl(l.profiles)>=2&&!(me&&l.owner_id==me.id);
-const escOK=l=>l.mode=='rent'&&!isGone(l)&&feeItems(l).length>0&&((l.profiles?.role=='agent'&&lvl(l.profiles)>=2)||(l.direct_owner&&lvl(l.profiles)>=1))&&!(me&&l.owner_id==me.id);
+const dealOK=l=>!isGone(l)&&l.escrow_ready&&['agent','landlord'].includes(l.profiles?.role)&&lvl(l.profiles)>=2&&!(me&&l.owner_id==me.id);
+const escOK=l=>l.mode=='rent'&&!isGone(l)&&l.escrow_ready&&feeItems(l).length>0&&((l.profiles?.role=='agent'&&lvl(l.profiles)>=2)||(l.direct_owner&&lvl(l.profiles)>=1))&&!(me&&l.owner_id==me.id);
 function feesBlk(l){
   if(l.mode!='rent')return '';
   const m=mvCost(l),row=(a,b,sub)=>`<div class="mvr"><span>${a}${sub?`<small>${sub}</small>`:''}</span><b>${b}</b></div>`;
@@ -1256,12 +1278,18 @@ function agentCard(e,nm){
 /* ---------- total move-in cost ---------- */
 function mvCost(l){
   const rent=Number(l.price)||0,a=Number(l.agency_fee)||0,g=Number(l.agreement_fee)||0,c=Number(l.caution_fee)||0;
-  return {rent,a,g,c,fees:a+g+c,total:rent+a+g+c,set:(a+g+c)>0};
+  return {rent,a,g,c,fees:a+g+c,total:rent+a+g+c,set:(a+g+c)>0||!!l.fees_disclosed};
 }
 function mvLine(l){const m=mvCost(l);return m.set?`<div class="mv">Total move-in <b>${N(m.total)}</b> <span class="mu">rent + fees</span></div>`:'<div class="mv mu">Fees not listed</div>'}
 const fee=id=>$('pm').value=='rent'?(parseFloat($(id).value)||null):null;
 function rfToggle(){
-  const r=$('pm').value=='rent';$('rf').style.display=r?'':'none';$('pp').placeholder=r?'Annual rent ₦':'Price ₦';const ow=!!$('pown')?.checked;$('ffa').style.display=ow?'none':'';if(ow)$('ffa').value='';mvPrev();
+  const m=$('pm').value,r=m=='rent',ow=!!$('pown')?.checked;
+  $('rf').style.display=r?'':'none';
+  if($('sf'))$('sf').style.display=(!r&&!ow)?'':'none';
+  if($('flipf'))$('flipf').style.display=m=='flip'?'':'none';
+  $('pp').placeholder=r?'Annual rent ₦':'Price ₦';
+  $('ffa').style.display=ow?'none':'';if(ow)$('ffa').value='';
+  mvPrev();
 }
 function mvPrev(){
   const e=$('mvp');if(!e)return;
@@ -1601,9 +1629,11 @@ function trCard(t){
 async function loadTrust(){
   try{
     const ids=[...new Set(L.filter(l=>l.profiles?.role&&l.profiles.role!='buyer').map(l=>l.owner_id))].slice(0,200);
-    const [c,t]=await Promise.all([sb.from('credentials_public').select('*'),ids.length?sb.rpc('agent_trust',{uids:ids}):Promise.resolve({data:[]})]);
+    const [c,t,v,d]=await Promise.all([sb.from('credentials_public').select('*'),ids.length?sb.rpc('agent_trust',{uids:ids}):Promise.resolve({data:[]}),sb.from('vault_public').select('listing_id'),sb.from('dup_flags').select('listing_id,other_id,reason,status').neq('status','dismissed')]);
     CRED={};(c.data||[]).forEach(x=>(CRED[x.user_id]=CRED[x.user_id]||[]).push(x));
     TR={};(t.data||[]).forEach(x=>TR[x.user_id]=x);
+    VP={};(v.data||[]).forEach(x=>VP[x.listing_id]=true);
+    DUP={};(d.data||[]).forEach(x=>(DUP[x.listing_id]=DUP[x.listing_id]||[]).push(x));
     render();
   }catch(e){}
 }
@@ -1729,6 +1759,116 @@ async function vaultM(){
 async function vaultDecide2(rid,ok){
   const {error}=await sb.rpc('vault_decide',{rid,approve:ok,days:14});if(error)return alert(error.message);
   await vaultPing();vaultM();
+}
+
+/* ---------- structured listing builder, quality, escrow flag, duplicate alerts ---------- */
+let STEP=1,VP={},DUP={};
+const DOC_LIST={sale:[['title','Title document (C of O, Deed of Assignment or Governor’s Consent)',true],['survey','Survey plan',true],['approval','Building approval (for buildings)',false],['receipt','Purchase receipt or sale agreement',false]],rent:[['authority','Proof of ownership or the owner’s written authority',true],['tenancy','Tenancy agreement ready to sign',true],['approval','Building approval (for buildings)',false]]};
+const OWN_SHORT={owner:'Owner',family:'Family property (authorised)',mandate:'Agent with the owner’s written authority',developer:'Developer or company'};
+function dkRender(sel){
+  const box=$('dkl');if(!box)return;
+  const keep=sel||[...document.querySelectorAll('.dk input:checked')].map(i=>i.value),list=$('pm').value=='rent'?DOC_LIST.rent:DOC_LIST.sale;
+  box.innerHTML=list.map(([k,t,req])=>`<label class="fc dk"><input type="checkbox" value="${k}" ${keep.includes(k)?'checked':''}> ${esc(t)}${req?' <b>*</b>':''}</label>`).join('');
+}
+function posChg(){const v=$('pos').value;$('pmdw').style.display=v=='mandate'?'':'none';if($('pown'))$('pown').checked=v=='owner';rfToggle()}
+function fillNew(l){
+  $('pad').value=l.address_line||'';
+  $('pos').value=l.ownership_status||(l.direct_owner?'owner':'');
+  $('pmd').checked=!!l.has_mandate;$('fdc').checked=!!l.fees_disclosed;
+  if(l.agency_fee_pct!=null){$('pcp').value=Number(l.agency_fee_pct)||'';$('pnc').checked=Number(l.agency_fee_pct)==0}
+  if($('pesc'))$('pesc').checked=!!l.escrow_ready;
+  if(l.title_ref)$('ptr').placeholder='Saved. Enter it again only to change it';
+  dkRender(l.docs_checklist||[]);posChg();
+}
+function wzCheck(n){
+  const v=id=>($(id)?.value||'').trim();
+  if(n==1){
+    if(v('pt').length<3)return 'Add a title (at least 3 characters)';
+    if(!(parseFloat($('pp').value)>0))return 'Add the price';
+    if(!v('pc'))return 'Choose the state';
+    if(!v('pa'))return 'Add the area or neighbourhood';
+  }
+  if(n==2&&!PG)return 'Tap the map or drag the pin to the exact property location';
+  if(n==3){
+    if(!v('pos'))return 'Say who is listing this property';
+    if(v('pos')=='mandate'&&!$('pmd').checked)return 'Confirm you have the owner’s written authority';
+    if($('pm').value!='rent'&&!$('pown')?.checked&&!$('pnc').checked&&!(parseFloat($('pcp').value)>0))return 'Enter your agency fee percentage, or tick “No agency fee”';
+    if(!$('fdc').checked)return 'Tick the box to confirm every fee is listed';
+    const f=parseFloat($('pif').value)||null;if(f&&(f<1000||f>50000))return 'Inspection fee must be between ₦1,000 and ₦50,000';
+  }
+  if(n==4){
+    const need=($('pm').value=='rent'?DOC_LIST.rent:DOC_LIST.sale).filter(x=>x[2]).map(x=>x[0]),got=[...document.querySelectorAll('.dk input:checked')].map(i=>i.value);
+    if(need.some(k=>!got.includes(k)))return 'Tick the required documents (*). They must be ready before you publish';
+    if(!EM.length&&!$('pf').files.length)return 'Add at least one photo';
+    if(v('pd').length<30)return 'Write a short description (at least 30 characters)';
+  }
+  return '';
+}
+function wzGo(d){if(d>0){const e=wzCheck(STEP);if(e)return err(e)}STEP=Math.max(1,Math.min(4,STEP+d));wzShow()}
+function wzShow(){
+  for(let i=1;i<=4;i++){$('st'+i).style.display=i==STEP?'':'none';$('wz'+i).className=i<=STEP?'on':''}
+  $('wzt').textContent=['','Step 1 of 4 · Basics','Step 2 of 4 · Exact location','Step 3 of 4 · Ownership & fees','Step 4 of 4 · Documents & photos'][STEP];
+  $('wzb').style.visibility=STEP==1?'hidden':'';$('wzn').style.display=STEP==4?'none':'';$('ps').style.display=STEP==4?'':'none';
+  err('');
+  if(STEP==2){if(!pmap)initPin();else setTimeout(()=>pmap&&pmap.invalidateSize(),60)}
+  if(STEP==4)dkRender();
+  $('mo').scrollTop=0;
+}
+async function hashRef(v){
+  const n=String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(n.length<3)return null;
+  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(n));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function lq(l){
+  let p=0;const t=[];
+  if(l.pin_exact)p+=20;else t.push('Drop the exact map pin (+20)');
+  if(l.ownership_status&&(l.ownership_status!='mandate'||l.has_mandate))p+=15;else t.push('Say who is listing and confirm authority (+15)');
+  if(l.fees_disclosed)p+=15;else t.push('Confirm every fee is listed (+15)');
+  const need=l.mode=='rent'?['authority','tenancy']:['title','survey'];
+  if(need.every(k=>(l.docs_checklist||[]).includes(k)))p+=10;else t.push('Tick the required documents (+10)');
+  if(VP[l.id])p+=10;else t.push('Upload a document to your vault (+10)');
+  const n=(l.media||[]).length;p+=n>=3?15:n>=1?7:0;if(n<3)t.push('Add at least 3 photos (+'+(n>=1?8:15)+')');
+  if((l.description||'').length>=60)p+=5;else t.push('Write a fuller description (+5)');
+  if(l.beds||l.baths||l.size_sqm)p+=5;else t.push('Add bedrooms, bathrooms or size (+5)');
+  if(l.title_doc)p+=5;else t.push('Choose the title document type (+5)');
+  return {score:p,tips:t};
+}
+const stale=l=>Date.now()-new Date(l.confirmed_at||l.created_at).getTime()>45*864e5;
+const rankScore=l=>lvl(l.profiles)*10+(l.ownership_verified?10:0)+(l.escrow_ready?8:0)+lq(l).score/2-(stale(l)?25:0)-(lq(l).score<50?15:0);
+function flagRow(l){
+  if(isGone(l))return '';
+  const q=lq(l).score,o=[];
+  if(l.escrow_ready)o.push('<span class="pill esc">🔒 Escrow Available</span>');
+  if((DUP[l.id]||[]).length)o.push('<span class="pill dup">⚠ Also listed elsewhere</span>');
+  if(stale(l))o.push('<span class="pill ghost">⏳ Not confirmed recently</span>');
+  else if(q<50)o.push('<span class="pill ghost">📋 Incomplete listing</span>');
+  else if(q>=80)o.push('<span class="pill cmp">📋 Complete</span>');
+  return o.length?`<div style="margin:6px 0;display:flex;gap:6px;flex-wrap:wrap">${o.join('')}</div>`:'';
+}
+function agencyTxt(l){
+  if(l.mode=='rent')return l.fees_disclosed?(Number(l.agency_fee)>0?N(l.agency_fee):'None'):'Not stated';
+  return l.agency_fee_pct==null?'Not stated':Number(l.agency_fee_pct)==0?'None':l.agency_fee_pct+'% (about '+N(l.price*l.agency_fee_pct/100)+')';
+}
+const escFlagNote=l=>l.escrow_ready&&!isGone(l)?'<div class="note" style="margin:10px 0">🔒 <b>Escrow Available.</b> Pay through Nesta Escrow so your money is protected until you confirm.</div>':'';
+function qBox(l){
+  if(!(me&&l.owner_id==me.id))return '';
+  const q=lq(l),st=stale(l);
+  return `<div class="sec"><h3>📋 Listing quality: ${q.score}/100</h3><div class="pbar"><i style="width:${q.score}%"></i></div><p class="mu" style="margin:6px 0">${q.score>=80?'Complete. Your listing gets full visibility.':q.score>=50?'Good. A few more details will raise your visibility.':'Incomplete listings are shown lower in search.'}</p>${q.tips.length?`<ul style="margin:0 0 8px;padding-left:18px;font-size:14px">${q.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><button class="btn o w" onclick="editL(${l.id})">✏️ Improve this listing</button>`:''}${st?`<div class="note" style="background:#FFF4E0;color:#7A4B00"><b>⏳ Still available?</b><br>Listings not confirmed in 45 days are shown lower.<button class="btn w" onclick="stillAvail(${l.id})">✔ Yes, still available</button></div>`:''}</div>`;
+}
+async function stillAvail(id){
+  const {data,error}=await sb.from('listings').update({confirmed_at:new Date().toISOString()}).eq('id',id).select('*,profiles!owner_id(name,verified,role,kyc_level)').single();
+  if(error)return alert(error.message);
+  L=L.map(x=>x.id==id?data:x);render();show(id);
+}
+function dupBox(l){
+  const d=DUP[l.id]||[];if(!d.length)return '';
+  const own=me&&l.owner_id==me.id;
+  const items=d.map(x=>{const o=L.find(k=>k.id==x.other_id);return o?`<div class="rv"><b style="cursor:pointer;text-decoration:underline" onclick="show(${o.id})">${esc(o.title)}</b><br><span class="mu">Listed by ${esc(o.profiles?.name||'another lister')} · ${esc(x.reason)}</span></div>`:''}).join('');
+  return `<div class="sec"><div class="note" style="background:#FFF4E0;color:#7A4B00"><b>⚠ Similar property also listed</b><br>${own?'Another lister has posted a similar property. If you hold the owner’s authority, add your ownership proof and documents so buyers can trust your listing. Nesta may review both.':'The same or a very similar property appears under another lister. Ask each lister for proof of authority, and pay only through Nesta Escrow after you have checked the documents.'}${items}</div></div>`;
+}
+async function dupDecide(id,decision){
+  const {error}=await sb.rpc('dup_decide',{did:id,decision});if(error)return alert(error.message);
+  await loadTrust();adminM('d');
 }
 
 loadAll();
