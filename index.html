@@ -227,6 +227,10 @@ footer a{color:var(--pr)}
 .trring b{font:700 26px Georgia,serif;line-height:1}.trring span{font-size:11px;color:var(--mu)}
 .wz{display:flex;gap:6px;margin:6px 0}.wz i{flex:1;height:5px;border-radius:3px;background:var(--br)}.wz i.on{background:var(--pr)}
 .pill.esc{background:#E3F4EA;color:#1B7F4F}.pill.dup{background:#FFF4E0;color:#7A4B00}.pill.ghost{background:var(--br);color:var(--mu)}.pill.cmp{background:#E8F1EC;color:#2D6A4F}
+.agt{white-space:pre-wrap;font-size:13px;line-height:1.55;background:var(--card);border:1px solid var(--br);border-radius:12px;padding:12px}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.cgrid div{background:var(--card);border:1px solid var(--br);border-radius:12px;padding:10px 12px}.cgrid span{display:block;font-size:12px;color:var(--mu)}.cgrid b{font-size:17px}
+.sig{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.sig div{border:1px dashed var(--br);border-radius:10px;padding:8px 10px;font-size:13px}.sig b{display:block;font:italic 600 17px Georgia,serif;color:var(--tx)}
 </style>
 </head>
 <body>
@@ -392,7 +396,7 @@ function openR(h){
 }
 function accM(){
   const v=prof?.verified;
-  openR(`<h2>${esc(prof?.name)}</h2><p class="mu">${ROLE[prof?.role]||''} ${v?'<b class="ok">✔ Verified</b>':''}</p><button class="btn w" onclick="inbox()">💬 Messages</button><button class="btn o w" onclick="payM()">💼 ${['agent','inspector'].includes(prof?.role)?'Escrow Payments':'Secure payments'}</button><button class="btn o w" onclick="inspM()">📅 My inspections</button><button class="btn o w" onclick="roomsM()">🤝 Deal rooms</button>${prof?.role!='buyer'?`<button class="btn o w" onclick="leadsM()">📈 Client activity${LEADN?` (${LEADN} hot)`:''}</button>`:''}${prof?.role=='agent'?'<button class="btn o w" onclick="credM()">📜 Licences &amp; credentials</button>':''}${['agent','landlord'].includes(prof?.role)?`<button class="btn o w" onclick="vaultM()">🗄 Document vault${VAULTN?` (${VAULTN} new)`:''}</button>`:''}${prof?.role=='inspector'?'<button class="btn o w" onclick="myReqs()">🛠 Inspection jobs</button>':''}${prof?.role!='buyer'?`<button class="btn ${(prof?.kyc_level||0)>=1?'o ':''}w" onclick="kycM()">🪪 Verification${(prof?.kyc_level||0)==2?' · Gold ★':(prof?.kyc_level||0)==1?' · Basic ✔':''}</button>`:''}<button class="btn o w" onclick="settingsM()">⚙️ Settings</button><button class="btn o w" onclick="careM()">🛟 Customer care</button>${isAdm?'<button class="btn w" onclick="adminM()">🛠 Admin</button>':''}<button class="btn o w" onclick="out()">Sign out</button>`);
+  openR(`<h2>${esc(prof?.name)}</h2><p class="mu">${ROLE[prof?.role]||''} ${v?'<b class="ok">✔ Verified</b>':''}</p><button class="btn w" onclick="inbox()">💬 Messages</button><button class="btn o w" onclick="payM()">💼 ${['agent','inspector'].includes(prof?.role)?'Escrow Payments':'Secure payments'}</button><button class="btn o w" onclick="inspM()">📅 My inspections</button><button class="btn o w" onclick="roomsM()">🤝 Deal rooms</button>${prof?.role!='buyer'?`<button class="btn o w" onclick="leadsM()">📈 Client activity${LEADN?` (${LEADN} hot)`:''}</button>`:''}${prof?.role=='agent'?'<button class="btn o w" onclick="credM()">📜 Licences &amp; credentials</button>':''}${prof?.role=='agent'?'<button class="btn o w" onclick="commM()">💰 Commissions</button>':''}${['agent','landlord'].includes(prof?.role)?`<button class="btn o w" onclick="vaultM()">🗄 Document vault${VAULTN?` (${VAULTN} new)`:''}</button>`:''}${prof?.role=='inspector'?'<button class="btn o w" onclick="myReqs()">🛠 Inspection jobs</button>':''}${prof?.role!='buyer'?`<button class="btn ${(prof?.kyc_level||0)>=1?'o ':''}w" onclick="kycM()">🪪 Verification${(prof?.kyc_level||0)==2?' · Gold ★':(prof?.kyc_level||0)==1?' · Basic ✔':''}</button>`:''}<button class="btn o w" onclick="settingsM()">⚙️ Settings</button><button class="btn o w" onclick="careM()">🛟 Customer care</button>${isAdm?'<button class="btn w" onclick="adminM()">🛠 Admin</button>':''}<button class="btn o w" onclick="out()">Sign out</button>`);
 }
 async function out(){await sb.auth.signOut();closeM()}
 function verM(){
@@ -1115,6 +1119,7 @@ async function profileM(uid){
   const {data:p}=await sb.from('profiles').select('*').eq('id',uid).maybeSingle();
   if(!p||p.role=='buyer'){alert('This person does not have a public profile.');return}
   {const [crs,trr]=await Promise.all([sb.from('credentials_public').select('*').eq('user_id',uid),sb.rpc('agent_trust',{uids:[uid]})]);CRED[uid]=crs.data||[];if(trr.data&&trr.data[0])TR[uid]=trr.data[0]}
+  const cs=await sb.from('commission_stats').select('paid_count').eq('agent_id',uid).maybeSingle();const cpaid=cs.data?.paid_count||0;let cmr=[];if(me&&me.id==uid&&p.role=='agent'){const q=await sb.from('commissions').select('amount,status').eq('agent_id',uid);cmr=q.data||[]}
   const rs=(RT[uid]||[]).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)),n=rs.length,avg=n?rs.reduce((a,x)=>a+x.stars,0)/n:0;
   const ids=[...new Set(rs.map(x=>x.rater_id))],nm={};
   if(ids.length){const q=await sb.from('profiles').select('id,name').in('id',ids);(q.data||[]).forEach(x=>nm[x.id]=x.name)}
@@ -1128,7 +1133,7 @@ async function profileM(uid){
   <div class="pcv"><div class="pav${v>=2?' gold':''}">${esc((p.name||'?').slice(0,1).toUpperCase())}</div><h2>${esc(p.name||'—')}</h2><div>${badge}</div><div style="margin-top:6px">${sealHTML(uid)}</div><div class="pm">${esc(R)}${p.agency?' · '+esc(p.agency):''}</div></div>
   <div class="dsheet">
    <div class="stats"><div><b>${lst.filter(x=>!isGone(x)).length}</b><span>Active</span></div><div><b>${n?avg.toFixed(1):'–'}</b><span>Rating</span></div><div><b>${n}</b><span>Reviews</span></div><div><b>${new Date(p.created_at).toLocaleDateString('en-NG',{month:'short',year:'2-digit'})}</b><span>Joined</span></div></div>
-   ${trCard(TR[uid])}<div class="sec"><h3>Trust &amp; verification</h3><div class="tl">${tl(v>=1,'Identity checked (government ID and selfie)')}${tl(v>=2,'Address and business details checked')}${tl(hasSeal(uid),(CRED[uid]||[]).length?'Licences verified: '+(CRED[uid]||[]).map(c=>esc(credLabel(c))).join(', '):'No professional licences verified yet')}${tl(lst.some(isGone),lst.filter(isGone).length+' propert'+(lst.filter(isGone).length==1?'y':'ies')+' sold or rented through Nesta')}${tl(n>0,n?n+' review'+(n==1?'':'s')+' from real clients':'No client reviews yet')}</div></div>
+   ${cmPanel(uid,p,cmr)}${trCard(TR[uid])}<div class="sec"><h3>Trust &amp; verification</h3><div class="tl">${tl(v>=1,'Identity checked (government ID and selfie)')}${tl(v>=2,'Address and business details checked')}${tl(hasSeal(uid),(CRED[uid]||[]).length?'Licences verified: '+(CRED[uid]||[]).map(c=>esc(credLabel(c))).join(', '):'No professional licences verified yet')}${tl(cpaid>0,cpaid>0?cpaid+' commission'+(cpaid==1?'':'s')+' paid through Nesta Escrow':'No commissions paid through escrow yet')}${tl(lst.some(isGone),lst.filter(isGone).length+' propert'+(lst.filter(isGone).length==1?'y':'ies')+' sold or rented through Nesta')}${tl(n>0,n?n+' review'+(n==1?'':'s')+' from real clients':'No client reviews yet')}</div></div>
    <div class="sec"><h3>About</h3><p style="white-space:pre-wrap;margin:0">${p.bio?esc(p.bio):'<span class="mu">This lister has not added a bio yet.</span>'}</p></div>
    <div class="sec"><h3>Ratings &amp; reviews</h3>${n?`<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px"><div class="dp">${avg.toFixed(1)}</div><div><span style="color:var(--ac);font-size:20px">${stars(avg)}</span><br><span class="mu">${n} review${n==1?'':'s'}</span></div></div>${bars}`:''}${revs}</div>
    <div class="sec"><h3>${p.role=='inspector'?'Inspector':'Active listings'}${p.role!='inspector'?' ('+lst.length+')':''}</h3>${p.role=='inspector'?'<p class="mu" style="margin:0">Book this inspector from any listing page for a flat fee.</p>':lst.length?`<div class="grid" style="padding-bottom:0">${lst.map(card).join('')}</div>`:'<p class="mu">No active listings right now.</p>'}</div>
@@ -1471,11 +1476,11 @@ async function roomM(rid,from){
   ROOMFROM=from||'';
   const {data:rm,error}=await sb.from('deal_rooms').select('*').eq('id',rid).maybeSingle();
   if(error||!rm)return alert(error?.message||'Deal room not found');
-  const [nt,dc,py,pf]=await Promise.all([
+  const [nt,dc,py,pf,ag]=await Promise.all([
     sb.from('room_notes').select('*').eq('room_id',rid).order('created_at',{ascending:false}).limit(100),
     sb.from('room_docs').select('*').eq('room_id',rid).order('created_at',{ascending:false}).limit(100),
     sb.rpc('room_payments',{rid}),
-    sb.from('profiles').select('id,name,role,verified,kyc_level').in('id',[rm.client_id,rm.agent_id])]);
+    sb.from('profiles').select('id,name,role,verified,kyc_level').in('id',[rm.client_id,rm.agent_id]),sb.from('agency_agreements').select('*').eq('room_id',rid).order('created_at',{ascending:false})]);
   const P=Object.fromEntries((pf.data||[]).map(x=>[x.id,x])),nm=id=>esc(P[id]?.name||'—');
   const paths=(dc.data||[]).map(d=>d.path),su={};
   if(paths.length){const r=await sb.storage.from('room-docs').createSignedUrls(paths,1800);(r.data||[]).forEach(x=>{if(x.signedUrl)su[x.path]=x.signedUrl})}
@@ -1491,7 +1496,7 @@ async function roomM(rid,from){
   openF('🤝 Deal room',`<p class="mu" style="margin-top:0">Private to you and ${nm(other)}. Notes and documents can not be edited or deleted, so there is a clear record for both of you.</p>${prop}
   <div class="agent" style="margin-top:10px"><div class="av">${esc((op.name||'?').slice(0,1).toUpperCase())}</div><div style="flex:1"><b>${nm(other)}</b><br><span class="mu">${mine?'Your agent or owner':'Your client'}</span></div><button class="btn o" onclick="thread(${rm.thread_id})">💬 Chat</button></div>
   <h3>Payments &amp; inspection</h3>${pay}<div class="row" style="margin-top:6px"><button class="btn o" onclick="payM()">💼 Secure payments</button><button class="btn" onclick="dealFromThread(${rm.thread_id})">🔒 Start a payment</button></div>
-  <h3>Viewing notes &amp; timeline</h3><select id="rnk" onchange="$('rnv').style.display=this.value=='viewing'?'':'none'"><option value="note">📝 Note</option><option value="viewing">📅 Viewing scheduled</option><option value="agreement">✅ Agreement or decision</option></select><input id="rnv" type="datetime-local" style="display:none"><textarea id="rnb" rows="2" maxlength="1000" placeholder="What was discussed or agreed?"></textarea><button class="btn w" onclick="noteAdd(${rid},${rm.thread_id})">Add to timeline</button>${notes}
+  ${agrSection(rm,ag.data||[])}<h3>Viewing notes &amp; timeline</h3><select id="rnk" onchange="$('rnv').style.display=this.value=='viewing'?'':'none'"><option value="note">📝 Note</option><option value="viewing">📅 Viewing scheduled</option><option value="agreement">✅ Agreement or decision</option></select><input id="rnv" type="datetime-local" style="display:none"><textarea id="rnb" rows="2" maxlength="1000" placeholder="What was discussed or agreed?"></textarea><button class="btn w" onclick="noteAdd(${rid},${rm.thread_id})">Add to timeline</button>${notes}
   <h3>Documents</h3><input id="rdn" placeholder="Document name (optional)" maxlength="120"><input id="rdf" type="file" accept="image/*,application/pdf"><button class="btn w" id="rdb" onclick="docAdd(${rid},${rm.thread_id})">Upload document</button>${docs}`,back);
 }
 async function noteAdd(rid,tid){
@@ -1869,6 +1874,122 @@ function dupBox(l){
 async function dupDecide(id,decision){
   const {error}=await sb.rpc('dup_decide',{did:id,decision});if(error)return alert(error.message);
   await loadTrust();adminM('d');
+}
+
+/* ---------- agency agreement, commission guarantee, commission dashboard ---------- */
+let AGR={},AGC={};
+const AGST={sent:'⏳ Waiting for the client to sign',signed:'✔ Signed by both',declined:'✖ Declined',cancelled:'Cancelled'};
+const CMST={pending:'🟡 Agreed. Waiting for the client to pay it into escrow',ring_fenced:'🔒 Ring-fenced in Nesta Escrow',paid:'✔ Paid',disputed:'⚠ Disputed',cancelled:'↩ Cancelled or refunded'};
+const cmAmt=(t,v,p)=>t=='percent'?Math.round(p*v/100):Math.round(v);
+function agrSection(rm,list){
+  const isAgent=rm.agent_id==me.id,canCreate=isAgent&&prof?.role=='agent'&&(prof.kyc_level||0)>=2;
+  const rows=list.map(a=>`<div class="note"><b>Agency agreement #${a.id}</b> · ${AGST[a.status]||esc(a.status)}<br>${esc(a.deal_type)} · ${N(a.deal_price)} · Commission <b>${N(a.comm_amount)}</b> (${a.comm_type=='percent'?a.comm_value+'%':'fixed fee'})<div class="row" style="margin-top:8px"><button class="btn o" onclick="agrView(${a.id})">${!isAgent&&a.status=='sent'?'Review &amp; sign':'View'}</button></div></div>`).join('');
+  return `<h3>📝 Agency agreement &amp; commission</h3><p class="mu" style="margin-top:0">Agree the agent’s commission in writing. Once both people sign, the commission is paid into Nesta Escrow, set aside for the agent and released when the deal completes.</p>${rows||'<p class="mu">No agreement yet.</p>'}${canCreate?`<button class="btn w" onclick="agrM(${rm.id})">➕ Create agency agreement</button>`:isAgent&&!canCreate?'<p class="mu" style="font-size:13px">Only Fully Verified agents can create agreements.</p>':''}`;
+}
+async function agrM(rid){
+  const {data:rm}=await sb.from('deal_rooms').select('*').eq('id',rid).maybeSingle();if(!rm)return alert('Deal room not found');
+  const l=rm.listing_id?L.find(x=>x.id==rm.listing_id):null;
+  AGR={rid,tid:rm.thread_id};
+  const deal=l?(l.mode=='rent'?'rent':l.type=='Land'?'land':'sale'):'sale',valid=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
+  openM(`<h2>📝 Agency agreement</h2><p class="mu" style="margin-top:0">Set the commission. The agreement is written for you from these numbers, and you both sign it in the app.</p><select id="ag_d">${[['sale','Sale'],['rent','Rent'],['land','Land'],['other','Other']].map(([k,v])=>`<option value="${k}"${k==deal?' selected':''}>${v}</option>`).join('')}</select><input id="ag_p" type="number" placeholder="Agreed price or annual rent ₦" value="${l?Number(l.price):''}" oninput="agrCalc()"><div class="row"><select id="ag_t" onchange="agrCalc()"><option value="percent">Percentage</option><option value="fixed">Fixed fee ₦</option></select><input id="ag_v" type="number" step="0.1" placeholder="e.g. ${deal=='rent'?10:5}" oninput="agrCalc()"></div><select id="ag_r"><option value="7">Auto-release after 7 days with no reply</option><option value="14">Auto-release after 14 days with no reply</option><option value="30">Auto-release after 30 days with no reply</option></select><label class="mu">Open for signature until</label><input id="ag_u" type="date" value="${valid}"><div class="note" id="ag_c"></div><button class="btn o w" onclick="agrPreview()">Preview the agreement</button><div id="ag_pv" class="agt" style="display:none;margin-top:8px"></div><label class="mu" style="margin-top:10px">Your signature (type your full name)</label><input id="ag_s" placeholder="Full name"><label class="mu" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ag_k" style="width:auto;margin-top:4px"> I have read the agreement and I agree to sign it.</label><button class="btn w" id="ag_b" onclick="agrCreate()">Sign &amp; send to client</button><p id="er" class="er"></p>`);
+  agrCalc();
+}
+function agrCalc(){
+  const p=+$('ag_p').value,v=+$('ag_v').value,t=$('ag_t').value,e=$('ag_c');
+  if(!p||!v){e.innerHTML='Enter the price and the commission to see the amount. Common practice is about 10% for rent and 5% for sales, but you can agree any amount.';return}
+  const a=cmAmt(t,v,p);
+  e.innerHTML=`Commission: <b>${N(a)}</b>${t=='percent'?` (${v}% of ${N(p)})`:''}<br>The client pays ${N(a)} into Nesta Escrow. It is set aside for you and paid out when the deal completes.`;
+}
+function agrArgs(){return {rid:AGR.rid,p_deal:$('ag_d').value,p_price:+$('ag_p').value,p_type:$('ag_t').value,p_value:+$('ag_v').value,p_days:+$('ag_r').value,p_valid:$('ag_u').value}}
+async function agrPreview(){
+  const {data,error}=await sb.rpc('agreement_preview',agrArgs());
+  if(error)return err(error.message);
+  err('');const b=$('ag_pv');b.style.display='block';b.textContent=data;
+}
+async function agrCreate(){
+  const sig=$('ag_s').value.trim();
+  if(sig.length<3)return err('Type your full name to sign');
+  if(!$('ag_k').checked)return err('Tick the box to confirm');
+  const b=$('ag_b');b.disabled=true;b.textContent='Sending…';
+  const {error}=await sb.rpc('agreement_create',{...agrArgs(),p_sig:sig});
+  if(error){err(error.message);b.disabled=false;b.textContent='Sign & send to client';return}
+  await sb.from('messages').insert({thread_id:AGR.tid,body:'📝 I sent you an agency agreement for the commission on this property. Open our deal room (🤝 at the top of this chat) to read and sign it.'});
+  roomM(AGR.rid,'chat');
+}
+async function agrView(id){
+  const {data:a,error}=await sb.from('agency_agreements').select('*').eq('id',id).maybeSingle();
+  if(error||!a)return alert(error?.message||'Agreement not found');
+  const [cq,pf]=await Promise.all([sb.from('commissions').select('*').eq('agreement_id',id).maybeSingle(),sb.from('profiles').select('id,name').in('id',[a.agent_id,a.client_id])]);
+  const c=cq.data,P=Object.fromEntries((pf.data||[]).map(x=>[x.id,x.name])),isA=a.agent_id==me.id,isC=a.client_id==me.id;
+  AGC=a;
+  const when=d=>new Date(d).toLocaleString('en-NG',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
+  const sigs=`<div class="sig"><div>Agent<b>${esc(a.agent_signed_name||'')}</b><span class="mu">${esc(P[a.agent_id]||'')} · ${a.agent_signed_at?when(a.agent_signed_at):''}</span></div><div>Client<b>${a.client_signed_name?esc(a.client_signed_name):'<span class="mu" style="font:inherit">Not signed yet</span>'}</b><span class="mu">${esc(P[a.client_id]||'')}${a.client_signed_at?' · '+when(a.client_signed_at):''}</span></div></div>`;
+  let act='';
+  if(a.status=='sent'&&isC)act=`<h3>Sign this agreement</h3><input id="agn" placeholder="Type your full name to sign"><label class="mu" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="agk" style="width:auto;margin-top:4px"> I have read this agreement and I agree to it. I understand my typed name is my signature.</label><button class="btn w" onclick="agrSign(${a.id})">Sign agreement</button><button class="btn o w" onclick="agrDecline(${a.id})">Decline</button>`;
+  else if(a.status=='sent'&&isA)act=`<p class="mu">Waiting for ${esc(P[a.client_id]||'the client')} to sign. It stays open until ${dayY(a.valid_until)}.</p><button class="btn o w" onclick="agrCancel(${a.id})">Cancel this agreement</button>`;
+  else if(a.status=='signed'&&c){
+    const st=`<div class="note"><b>Commission ${N(c.amount)}</b><br>${CMST[c.status]||esc(c.status)}${c.paid_at?' on '+dayY(c.paid_at):''}</div>`;
+    if(c.status=='pending')act=st+(isC?`<button class="btn w" onclick="commFundM(${a.id})">🔒 Pay ${N(c.amount)} into Nesta Escrow</button>`:'<p class="mu">Waiting for the client to pay the commission into escrow.</p>');
+    else if(c.status=='ring_fenced')act=st+'<p class="mu">The money is held by Nesta and set aside for the agent. It cannot be used for anything else. It is released when the client confirms the deal is complete.</p>'+(isC&&c.escrow_id?`<div class="row"><button class="btn" onclick="escRelease(${c.escrow_id})">✔ Deal complete. Release</button><button class="btn o" onclick="escDispute(${c.escrow_id})">Report a Problem</button></div>`:'');
+    else act=st;
+  }else act=`<div class="note">${AGST[a.status]||esc(a.status)}</div>`;
+  openF('📝 Agency agreement #'+a.id,`<div class="agt" id="agtext">${esc(a.terms)}</div>${sigs}<p class="mu" style="font-size:12px;margin:0 0 10px">Document fingerprint: ${esc((a.terms_hash||'').slice(0,16))}…</p>${act}<button class="btn o w" style="margin-top:10px" onclick="agrPrint()">🖨 Print or save as PDF</button>`,a.room_id?()=>roomM(a.room_id,'chat'):null);
+}
+function agrPrint(){
+  const a=AGC,w=window.open('','_blank');if(!w)return alert('Allow pop-ups to print.');
+  const sg=n=>esc(n||'')+'';
+  w.document.write(`<html><head><title>Agency agreement #${a.id}</title><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:Georgia,serif;padding:24px;max-width:720px;margin:auto"><pre style="white-space:pre-wrap;font:14px/1.6 Georgia,serif">${esc(a.terms)}</pre><hr><p><b>Agent:</b> ${sg(a.agent_signed_name)} · signed ${a.agent_signed_at?new Date(a.agent_signed_at).toLocaleString('en-NG'):''}</p><p><b>Client:</b> ${sg(a.client_signed_name)||'not signed'} ${a.client_signed_at?'· signed '+new Date(a.client_signed_at).toLocaleString('en-NG'):''}</p><p style="font-size:12px;color:#666">Document fingerprint: ${esc(a.terms_hash||'')}<br>Signed electronically on Nesta.</p></body></html>`);
+  w.document.close();w.focus();w.print();
+}
+async function agrSign(id){
+  const n=$('agn').value.trim();
+  if(n.length<3)return alert('Type your full name to sign');
+  if(!$('agk').checked)return alert('Tick the box to confirm you agree');
+  const {error}=await sb.rpc('agreement_sign',{aid:id,sig:n});if(error)return alert(error.message);
+  const a=AGC,{data:rm}=a.room_id?await sb.from('deal_rooms').select('thread_id').eq('id',a.room_id).maybeSingle():{data:null};
+  if(rm)await sb.from('messages').insert({thread_id:rm.thread_id,body:'✔ I signed the agency agreement #'+id+'. The commission of '+N(a.comm_amount)+' will be paid into Nesta Escrow.'});
+  agrView(id);
+}
+async function agrDecline(id){if(!confirm('Decline this agreement?'))return;const {error}=await sb.rpc('agreement_decline',{aid:id});if(error)return alert(error.message);agrView(id)}
+async function agrCancel(id){if(!confirm('Cancel this agreement?'))return;const {error}=await sb.rpc('agreement_cancel',{aid:id});if(error)return alert(error.message);agrView(id)}
+async function commFundM(aid){
+  const a=AGC,mode=await escMode();
+  openM(`<h2>🔒 Pay the commission into escrow</h2>${mode=='test'?'<div class="note"><b>🧪 TEST MODE</b><br>No real money is charged.</div>':''}<div class="note"><b>Total held: ${N(a.comm_amount)}</b><br>Agency commission for ${esc(a.listing_title||'this property')}</div><p class="mu">Your money is held safely by Nesta and set aside for the agent. The agent only receives it after you confirm the deal is complete, or automatically ${a.release_days} days after you pay if you do not reply. You can raise a dispute anytime before it is released.</p><button class="btn w" id="cfb" onclick="commFund(${aid})">Pay ${N(a.comm_amount)} Securely</button><p id="er" class="er"></p>`);
+}
+async function commFund(aid){
+  const b=$('cfb');b.disabled=true;b.textContent='Processing…';
+  try{
+    if(await escMode()!='test')throw new Error('Online payment is not switched on yet.');
+    let r=await sb.rpc('commission_fund',{aid});if(r.error)throw r.error;
+    const eid=r.data;
+    r=await sb.rpc('escrow_test_pay',{eid});if(r.error)throw r.error;
+    const a=AGC,{data:rm}=a.room_id?await sb.from('deal_rooms').select('thread_id').eq('id',a.room_id).maybeSingle():{data:null};
+    if(rm)await sb.from('messages').insert({thread_id:rm.thread_id,body:'🔒 I paid the agreed commission ('+N(a.comm_amount)+') into Nesta Escrow (ref #'+eid+'). It is set aside for you and released when we complete.'});
+    openM(`<h2>✅ Commission ring-fenced</h2><p>Your payment is held safely by Nesta and set aside for the agent. It is released when you confirm the deal is complete.</p><p class="mu">Reference #${eid} · 🧪 Test mode: no real money moved.</p><button class="btn w" onclick="agrView(${aid})">Back to the agreement</button>`);
+  }catch(e){err(e.message||String(e));b.disabled=false;b.textContent='Pay '+N(AGC.comm_amount)+' Securely'}
+}
+function cmPanel(uid,p,rows){
+  if(!(me&&me.id==uid&&p.role=='agent'))return '';
+  const sum=s=>rows.filter(r=>r.status==s).reduce((a,r)=>a+Number(r.amount),0);
+  return `<div class="sec"><h3>💰 My commissions <span class="mu" style="font-size:12px">(only you can see this)</span></h3><div class="cgrid"><div><span>Pending</span><b>${N(sum('pending'))}</b></div><div><span>Ring-fenced</span><b>${N(sum('ring_fenced'))}</b></div><div><span>Paid</span><b>${N(sum('paid'))}</b></div><div><span>Disputed</span><b>${N(sum('disputed'))}</b></div></div><button class="btn w" onclick="commM()">Open commission dashboard</button></div>`;
+}
+async function commM(){
+  if(!me)return authM();
+  const {data,error}=await sb.from('commissions').select('*').eq('agent_id',me.id).order('created_at',{ascending:false}).limit(100);
+  const R=data||[],ids=[...new Set(R.map(r=>r.client_id))],nm={};
+  if(ids.length){const q=await sb.from('profiles').select('id,name').in('id',ids);(q.data||[]).forEach(x=>nm[x.id]=x.name)}
+  const sum=s=>R.filter(r=>r.status==s).reduce((a,r)=>a+Number(r.amount),0);
+  const row=r=>`<div class="note"><b>${esc(r.listing_title||'Property')}</b><br>Client: ${esc(nm[r.client_id]||'')} · <b>${N(r.amount)}</b><br>${CMST[r.status]||esc(r.status)}${r.paid_at?' on '+dayY(r.paid_at):r.funded_at?' since '+dayY(r.funded_at):''}<div class="row" style="margin-top:8px">${r.room_id?`<button class="btn o" onclick="roomM(${r.room_id},'list')">🤝 Deal room</button>`:''}<button class="btn o" onclick="agrView(${r.agreement_id})">📝 Agreement</button></div></div>`;
+  openF('💰 Commissions',`<p class="mu" style="margin-top:0">Every commission here is tied to a signed agreement and a specific deal.</p><div class="cgrid"><div><span>Pending (not yet paid in)</span><b>${N(sum('pending'))}</b></div><div><span>🔒 Ring-fenced in escrow</span><b>${N(sum('ring_fenced'))}</b></div><div><span>✔ Paid</span><b>${N(sum('paid'))}</b></div><div><span>⚠ Disputed</span><b>${N(sum('disputed'))}</b></div></div><button class="btn o w" onclick="commCalcM()">🧮 Commission calculator</button>${error?`<p class="er">${esc(error.message)}</p>`:R.length?R.map(row).join(''):'<p class="mu">No commissions yet. Open a deal room from a chat and tap <b>Create agency agreement</b>.</p>'}`,accM);
+}
+function commCalcM(){
+  openM(`<h2>🧮 Commission calculator</h2><p class="mu" style="margin-top:0">Work out the commission before you agree it. Common practice is about 10% for rent and 5% for sales, but you can agree any amount.</p><input id="cc_p" type="number" placeholder="Price or annual rent ₦" oninput="ccCalc()"><div class="row"><select id="cc_t" onchange="ccCalc()"><option value="percent">Percentage</option><option value="fixed">Fixed fee ₦</option></select><input id="cc_v" type="number" step="0.1" placeholder="e.g. 10" oninput="ccCalc()"></div><div class="note" id="cc_r">Enter a price and a commission.</div><p class="mu" style="font-size:12px">Tax may apply to your fee. Check with your accountant.</p>`);
+}
+function ccCalc(){
+  const p=+$('cc_p').value,v=+$('cc_v').value,t=$('cc_t').value,e=$('cc_r');
+  if(!p||!v){e.textContent='Enter a price and a commission.';return}
+  const a=cmAmt(t,v,p);
+  e.innerHTML=`Commission: <b>${N(a)}</b>${t=='percent'?` (${v}% of ${N(p)})`:''}<br>That is ${(a/p*100).toFixed(1)}% of the price.`;
 }
 
 loadAll();
