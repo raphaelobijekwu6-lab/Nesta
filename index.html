@@ -231,6 +231,27 @@ footer a{color:var(--pr)}
 .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
 .cgrid div{background:var(--card);border:1px solid var(--br);border-radius:12px;padding:10px 12px}.cgrid span{display:block;font-size:12px;color:var(--mu)}.cgrid b{font-size:17px}
 .sig{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.sig div{border:1px dashed var(--br);border-radius:10px;padding:8px 10px;font-size:13px}.sig b{display:block;font:italic 600 17px Georgia,serif;color:var(--tx)}
+.btn.sm{padding:6px 12px;font-size:13px;border-radius:8px}
+.rsum{font-size:14px;margin:4px 0 6px}.rsum b{font:600 22px Georgia,serif}
+.rbar{height:8px;background:var(--br);border-radius:99px;margin-top:8px;overflow:hidden}.rbar i{display:block;height:100%;background:var(--pr);border-radius:99px}
+.tl2{margin:6px 0 12px}.tl2 .ri{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--br)}
+.tl2 .mk{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:var(--br);color:var(--tx)}
+.tl2 .mk.paid{background:var(--pr);color:var(--on)}.tl2 .mk.due,.tl2 .mk.claimed{background:var(--ac);color:#fff}.tl2 .mk.overdue{background:#B42318;color:#fff}.tl2 .mk.partial{background:var(--pr2);color:var(--pr)}
+.tl2 .rb{flex:1;min-width:0}.tl2 .rm{font-weight:600;white-space:nowrap}.tl2 .rd.overdue{color:#B42318;font-weight:600}.tl2 .rd.due{color:#8A5A00;font-weight:600}
+.tl2 .ra{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rstat{display:flex;border:1px solid var(--br);border-radius:12px;margin:0 0 12px}.rstat>div{flex:1;padding:10px 12px;font-size:12px;color:var(--mu)}.rstat>div+div{border-left:1px solid var(--br)}.rstat b{display:block;font:600 17px Georgia,serif;color:var(--tx)}.rstat .bad b{color:#B42318}
+details summary{cursor:pointer;padding:6px 0}
+@media (prefers-reduced-motion:reduce){.rbar i{transition:none}}
+.vt{display:inline-block;color:var(--pr);background:var(--pr2);border-radius:99px;padding:2px 8px;font-size:12px;font-weight:600}
+.pf{border-top:1px solid var(--br);padding:12px 0}.pf .t{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.pf .n{display:flex;gap:6px 14px;flex-wrap:wrap;margin:8px 0;font-size:13px;color:var(--mu)}.pf .n b{color:var(--tx);font-size:15px}
+.pf .tip{font-size:13px;margin:0 0 8px;padding:8px 10px;background:var(--pr2);border-radius:8px}.pf .ra{display:flex;gap:6px;flex-wrap:wrap}
+.bulkbar{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--br);padding:10px 0;gap:6px;flex-wrap:wrap}
+.mh{margin:6px 0 10px}.mh b{display:block;font:600 28px Georgia,serif}
+.rng{position:relative;height:10px;background:var(--br);border-radius:99px;margin:12px 0 4px}.rng i{position:absolute;top:0;height:100%;background:var(--pr);opacity:.45;border-radius:99px}.rng b{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;background:var(--pr);border-radius:3px}
+.rl{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mu)}.rl span:nth-child(2){text-align:center;flex:1}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:12px 0;border:1px solid var(--br);border-radius:12px;overflow:hidden}.kv>div{padding:10px 12px;border-bottom:1px solid var(--br)}.kv>div:nth-child(odd){border-right:1px solid var(--br)}.kv span{display:block;font-size:12px;color:var(--mu)}.kv b{font:600 17px Georgia,serif}
+.chip.on{background:var(--pr);color:var(--on)}button.chip{border:0;cursor:pointer;color:inherit}button.chip.on{color:var(--on)}
 </style>
 </head>
 <body>
@@ -273,6 +294,11 @@ const sb=supabase.createClient('https://wcwleujbfwqddfbyyxcm.supabase.co','sb_pu
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N=n=>'₦'+Number(n).toLocaleString('en-NG');
+/* one click handler for the newer buttons: ids are numbers only, text always goes through esc() */
+const ACT={};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]'),f=b&&ACT[b.dataset.act];if(!f)return;e.preventDefault();f(parseInt(b.dataset.id,10)||0,b)});
+const ab=(a,id,t,c='btn')=>`<button class="${c}" data-act="${a}" data-id="${Number(id)||0}">${t}</button>`;
+
 const mu=p=>sb.storage.from('listing-media').getPublicUrl(p).data.publicUrl;
 const NGS={"Abia": [5.5265, 7.4906], "Adamawa": [9.2035, 12.4954], "Akwa Ibom": [5.0377, 7.9128], "Anambra": [6.21, 7.07], "Bauchi": [10.3158, 9.8442], "Bayelsa": [4.9267, 6.2676], "Benue": [7.7337, 8.5214], "Borno": [11.8333, 13.15], "Cross River": [4.9757, 8.3417], "Delta": [6.198, 6.733], "Ebonyi": [6.3249, 8.1137], "Edo": [6.335, 5.6037], "Ekiti": [7.6211, 5.2215], "Enugu": [6.4584, 7.5464], "FCT Abuja": [9.0765, 7.3986], "Gombe": [10.2897, 11.1673], "Imo": [5.4836, 7.0333], "Jigawa": [11.7561, 9.3388], "Kaduna": [10.5105, 7.4165], "Kano": [12.0022, 8.592], "Katsina": [12.9908, 7.6018], "Kebbi": [12.4539, 4.1975], "Kogi": [7.8023, 6.7333], "Kwara": [8.4966, 4.5421], "Lagos": [6.5244, 3.3792], "Nasarawa": [8.4939, 8.5153], "Niger": [9.6139, 6.5569], "Ogun": [7.1475, 3.3619], "Ondo": [7.2571, 5.2058], "Osun": [7.7827, 4.5418], "Oyo": [7.3775, 3.947], "Plateau": [9.8965, 8.8583], "Rivers": [4.8156, 7.0498], "Sokoto": [13.0059, 5.2476], "Taraba": [8.8937, 11.3596], "Yobe": [11.747, 11.9608], "Zamfara": [12.1704, 6.6641]};
 const OTH={Accra:[5.6037,-0.187],Nairobi:[-1.2921,36.8219]};
@@ -299,17 +325,18 @@ async function setUser(u){
   }
   $('acb').textContent=prof?'👤 '+prof.name.split(' ')[0]:'Sign in';
   $('msgb').style.display=me?'inline-block':'none';
-  if(me){await loadChat();startRT();escCheck();leadPing();vaultPing();ssLoad()}else{SS=[];SSN=0;ssBadge();stopRT();TH=[];MG=[];RD={};updBadge()}
+  if(me){await loadChat();startRT();escCheck();leadPing();vaultPing();ssLoad();rentPing();refPing()}else{RENTN=0;RENTSEEN=false;REFN=0;REFSEEN2=false;SS=[];SSN=0;ssBadge();stopRT();TH=[];MG=[];RD={};updBadge()}
   render();
 }
 async function loadAll(){
-  const [a,b,c,d]=await Promise.all([
+  const [a,b,c,d,d2]=await Promise.all([
     sb.from('listings').select('*,profiles!owner_id(name,verified,role,kyc_level)').order('created_at',{ascending:false}).limit(200),
     sb.from('promotions').select('*'),
     sb.from('profiles').select('id,name,verified').eq('role','inspector'),
-    sb.from('ratings').select('*')]);
+    sb.from('deal_reviews').select('rater_id,inspector_id:ratee_id,stars,comment,created_at,escrow_id').eq('hidden',false).order('created_at',{ascending:false}).limit(2000),
+    sb.from('ratings').select('*').limit(1000)]);
   if(a.error){$('grid').innerHTML='<div class="empty">Could not load listings: '+esc(a.error.message)+'</div>';return}
-  L=a.data||[];PM={};(b.data||[]).forEach(p=>PM[p.listing_id]=new Date(p.until).getTime());INS=c.data||[];RT={};(d.data||[]).forEach(r=>{(RT[r.inspector_id]=RT[r.inspector_id]||[]).push(r)});render();
+  L=a.data||[];PM={};(b.data||[]).forEach(p=>PM[p.listing_id]=new Date(p.until).getTime());INS=c.data||[];RT={};(d.data||[]).forEach(r=>{(RT[r.inspector_id]=RT[r.inspector_id]||[]).push(r)});RTL={};(d2.data||[]).forEach(r=>{(RTL[r.inspector_id]=RTL[r.inspector_id]||[]).push(r)});render();
   const q=new URLSearchParams(location.search).get('l');if(q&&!window._dl){window._dl=1;show(+q)}
   const pp=new URLSearchParams(location.search).get('p');if(pp&&!window._dp){window._dp=1;profileM(pp)}
   ssLoad();loadTrust();
@@ -396,7 +423,7 @@ function openR(h){
 }
 function accM(){
   const v=prof?.verified;
-  openR(`<h2>${esc(prof?.name)}</h2><p class="mu">${ROLE[prof?.role]||''} ${v?'<b class="ok">✔ Verified</b>':''}</p><button class="btn w" onclick="inbox()">💬 Messages</button><button class="btn o w" onclick="payM()">💼 ${['agent','inspector'].includes(prof?.role)?'Escrow Payments':'Secure payments'}</button><button class="btn o w" onclick="inspM()">📅 My inspections</button><button class="btn o w" onclick="roomsM()">🤝 Deal rooms</button>${prof?.role!='buyer'?`<button class="btn o w" onclick="leadsM()">📈 Client activity${LEADN?` (${LEADN} hot)`:''}</button>`:''}${prof?.role=='agent'?'<button class="btn o w" onclick="credM()">📜 Licences &amp; credentials</button>':''}${prof?.role=='agent'?'<button class="btn o w" onclick="commM()">💰 Commissions</button>':''}${['agent','landlord'].includes(prof?.role)?`<button class="btn o w" onclick="vaultM()">🗄 Document vault${VAULTN?` (${VAULTN} new)`:''}</button>`:''}${prof?.role=='inspector'?'<button class="btn o w" onclick="myReqs()">🛠 Inspection jobs</button>':''}${prof?.role!='buyer'?`<button class="btn ${(prof?.kyc_level||0)>=1?'o ':''}w" onclick="kycM()">🪪 Verification${(prof?.kyc_level||0)==2?' · Gold ★':(prof?.kyc_level||0)==1?' · Basic ✔':''}</button>`:''}<button class="btn o w" onclick="settingsM()">⚙️ Settings</button><button class="btn o w" onclick="careM()">🛟 Customer care</button>${isAdm?'<button class="btn w" onclick="adminM()">🛠 Admin</button>':''}<button class="btn o w" onclick="out()">Sign out</button>`);
+  openR(`<h2>${esc(prof?.name)}</h2><p class="mu">${ROLE[prof?.role]||''} ${v?'<b class="ok">✔ Verified</b>':''}</p><button class="btn w" onclick="inbox()">💬 Messages</button><button class="btn o w" onclick="profileM('${me.id}')">👤 My public profile</button><button class="btn o w" onclick="payM()">💼 ${['agent','inspector'].includes(prof?.role)?'Escrow Payments':'Secure payments'}</button><button class="btn o w" onclick="inspM()">📅 My inspections</button><button class="btn o w" onclick="roomsM()">🤝 Deal rooms</button><button class="btn o w" data-act="tenM" data-id="0">🏠 Tenancies &amp; rent${RENTN?` (${RENTN})`:''}</button>${prof?.role!='buyer'?`<button class="btn o w" onclick="leadsM()">📈 Client activity${LEADN?` (${LEADN} hot)`:''}</button>`:''}${prof?.role=='agent'?'<button class="btn o w" onclick="credM()">📜 Licences &amp; credentials</button>':''}${prof?.role=='agent'?'<button class="btn o w" onclick="commM()">💰 Commissions</button>':''}${prof?.role=='agent'?`<button class="btn o w" data-act="refM" data-id="0">🤝 Co-agent referrals${REFN?` (${REFN})`:''}</button>`:''}${['agent','landlord'].includes(prof?.role)?'<button class="btn o w" data-act="insM" data-id="0">📊 Insights &amp; market</button>':''}${['agent','landlord'].includes(prof?.role)?`<button class="btn o w" onclick="vaultM()">🗄 Document vault${VAULTN?` (${VAULTN} new)`:''}</button>`:''}${prof?.role=='inspector'?'<button class="btn o w" onclick="myReqs()">🛠 Inspection jobs</button>':''}${prof?.role!='buyer'?`<button class="btn ${(prof?.kyc_level||0)>=1?'o ':''}w" onclick="kycM()">🪪 Verification${(prof?.kyc_level||0)==2?' · Gold ★':(prof?.kyc_level||0)==1?' · Basic ✔':''}</button>`:''}<button class="btn o w" onclick="settingsM()">⚙️ Settings</button><button class="btn o w" onclick="careM()">🛟 Customer care</button>${isAdm?'<button class="btn w" onclick="adminM()">🛠 Admin</button>':''}<button class="btn o w" onclick="out()">Sign out</button><p class="mu" style="font-size:11px;text-align:center;margin:12px 0 0">Nesta build 28 Nov 2026</p>`);
 }
 async function out(){await sb.auth.signOut();closeM()}
 function verM(){
@@ -452,6 +479,7 @@ function show(id){
    <div class="sec"><div class="safe"><b>Stay safe.</b> Never send money before you have inspected the property and checked the documents. Nesta never asks for payment in chat.</div><p class="c mu"><a style="cursor:pointer;text-decoration:underline" onclick="reportL(${l.id})">⚠ Report this listing</a></p></div>
   </div>`,own?`<button class="btn o" onclick="inbox(${l.id})">💬 Messages</button><button class="btn" onclick="editL(${l.id})">✏️ Edit listing</button>`:isGone(l)?`<div class="mu c" style="flex:1;padding:10px 0"><b>${l.status=='sold'?'Sold':'Rented'}</b> · no longer available</div><button class="btn" onclick="chat(${l.id})">💬 Message the lister</button>`:escOK(l)?`<div class="ctc"><button class="btn pay" onclick="escM(${l.id})">🔒 Pay Agency Fee Securely<small style="display:block;font-weight:400;font-size:11px;opacity:.9;margin-top:2px">Protected by Nesta Escrow</small></button><button class="btn o sm" onclick="bookM(${l.id})">Book Inspection</button></div>`:dealOK(l)?`<div class="ctc"><button class="btn pay" onclick="dealM(${l.id},'${l.owner_id}','pay')">🔒 Pay Securely with Nesta Escrow<small style="display:block;font-weight:400;font-size:11px;opacity:.9;margin-top:2px">Protected by Nesta Escrow</small></button><div class="row"><button class="btn o sm" onclick="bookM(${l.id})">🔎 Book Inspection</button><button class="btn o sm" onclick="chat(${l.id})">💬 Chat</button></div></div>`:`<button class="btn o" onclick="bookM(${l.id})">🔎 Book inspection</button><button class="btn" onclick="chat(${l.id})">💬 Chat with ${esc((p.name||'agent').split(' ')[0])}</button>`);
   if(me&&!own&&!VL[l.id]){VL[l.id]=1;sb.rpc('view_log',{lid:l.id}).then(()=>{},()=>{})}
+  if(!own&&!VB[l.id]){VB[l.id]=1;let seen=false;try{seen=sessionStorage.getItem('vb'+l.id);sessionStorage.setItem('vb'+l.id,'1')}catch(e){}if(!seen)sb.rpc('view_bump',{lid:l.id}).then(()=>{},()=>{})}
   setTimeout(()=>{initDMap(l);if($('mpay'))calcPay(l.price);loadPH(l);if($('ownbox'))loadOwnProof(l);if($('vaultbox'))loadVault(l)},80);
 }
 async function del(id){
@@ -628,18 +656,39 @@ function insM(){
   }).join('');
   openM(`<h2>Inspectors</h2><p class="mu">Flat-fee inspections. Ratings come from people who booked them.</p>${rows||'<p class="mu">No inspectors yet. Inspectors can create an account with the inspector role.</p>'}`);
 }
+/* ===== Verified-deal reviews (patch 23) ===== */
+let RVD=[],RVID='',RTL={};
 async function rateM(id){
   if(!me)return authM();
-  if(id==me.id)return alert("You can't rate yourself.");
-  const {data}=await sb.from('inspection_requests').select('id').eq('inspector_id',id).limit(1);
-  if((!data||!data.length)&&!TH.some(t=>t.buyer_id==me.id&&t.owner_id==id))return alert('You can rate someone after you have booked an inspection with them or chatted with them.');
-  const mine=(RT[id]||[]).find(x=>x.rater_id==me.id);
-  openM(`<h2>Rate this inspector</h2><select id="rs">${[5,4,3,2,1].map(n=>`<option value="${n}"${mine?.stars==n?' selected':''}>${'★'.repeat(n)} ${['','Bad','Poor','Okay','Good','Excellent'][n]}</option>`).join('')}</select><textarea id="rc" rows="3" placeholder="How was the inspection? (optional)">${esc(mine?.comment||'')}</textarea><button class="btn w" onclick="rateSend('${id}')">Submit rating</button><p id="er" class="er"></p>`);
+  if(id==me.id)return alert("You can't review yourself.");
+  const [q,pn]=await Promise.all([sb.rpc('reviewable_deals',{p_ratee:id}),sb.from('profiles').select('name').eq('id',id).maybeSingle()]);
+  if(q.error)return alert(q.error.message);
+  RVD=q.data||[];RVID=id;const nm=pn.data?.name||'this person';
+  if(!RVD.length)return openM(`<h2>Reviews come from real deals</h2><p>Only people who paid ${esc(nm)} through Nesta Escrow, and had the money released, can review them. This keeps reviews honest.</p><p class="mu">After you pay through escrow and confirm, you can come back here and leave your review.</p><button class="btn w" onclick="closeM()">OK</button>`);
+  const k=RVD[0];
+  openM(`<h2>Review ${esc(nm)}</h2><span class="vt">✔ Verified deal</span>${RVD.length>1?`<label class="mu">Which payment is this review for?</label><select id="rv_d" onchange="rvPick()">${RVD.map((d,i)=>`<option value="${i}">${esc(d.title)}, ${d.released_at?esc(dayY(d.released_at)):''}${d.stars?' (reviewed)':''}</option>`).join('')}</select>`:`<p class="mu" style="margin-top:6px">${esc(k.title)}${k.released_at?', '+esc(dayY(k.released_at)):''}</p><input type="hidden" id="rv_d" value="0">`}
+  <label class="mu">Your rating</label><select id="rv_s">${[5,4,3,2,1].map(n=>`<option value="${n}">${'★'.repeat(n)} ${['','Bad','Poor','Okay','Good','Excellent'][n]}</option>`).join('')}</select>
+  <textarea id="rv_c" rows="3" maxlength="300" placeholder="How was the deal? (optional)"></textarea><p class="mu" id="rv_n" style="font-size:13px"></p>
+  <button class="btn w" data-act="rvSend" data-id="0">Post review</button>`);
+  rvPick();
 }
-async function rateSend(id){
-  const {error}=await sb.from('ratings').upsert({rater_id:me.id,inspector_id:id,stars:+$('rs').value,comment:$('rc').value.trim().slice(0,200)||null},{onConflict:'rater_id,inspector_id'});
-  if(error)return err(error.message);
-  await loadAll();INS.some(i=>i.id==id)?insM():closeM();
+function rvPick(){
+  const d=RVD[+$('rv_d').value]||RVD[0];if(!d)return;
+  $('rv_s').value=d.stars||5;$('rv_c').value=d.comment||'';
+  $('rv_n').textContent=d.stars?(d.can_edit?'You reviewed this payment already. You can change it for 30 days after posting.':'This review is older than 30 days and can no longer be changed.'):'You can post one review for each completed payment.';
+}
+ACT.rvSend=async(_,b)=>{
+  const d=RVD[+$('rv_d').value];if(!d)return;
+  if(d.stars&&!d.can_edit)return alert('This review can no longer be changed.');
+  b.disabled=true;
+  const {error}=await sb.rpc('review_submit',{eid:d.escrow_id,p_stars:+$('rv_s').value,p_comment:$('rv_c').value.trim()||null});
+  if(error){b.disabled=false;return alert(error.message)}
+  await loadAll();INS.some(i=>i.id==RVID)?insM():closeM();
+};
+ACT.rateEsc=async id=>{const {data}=await sb.from('escrows').select('agent_id').eq('id',id).maybeSingle();if(data?.agent_id)rateM(data.agent_id);else alert('There is nobody to review yet.')};
+function legacyHTML(uid){
+  const r=(RTL[uid]||[]).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,10);if(!r.length)return '';
+  return `<details style="margin-top:10px"><summary class="mu">Earlier reviews (${(RTL[uid]||[]).length}). Not linked to a payment, so not counted in the rating.</summary>${r.map(x=>`<div class="rv"><span style="color:var(--ac)">${'★'.repeat(x.stars)}${'☆'.repeat(5-x.stars)}</span> <span class="mu">${esc(dayY(x.created_at))}</span>${x.comment?`<div>${esc(x.comment)}</div>`:''}</div>`).join('')}</details>`;
 }
 async function chatIns(id){
   if(!me)return authM();
@@ -816,7 +865,7 @@ function settingsM0(){
   openM(`<h2>Settings</h2><p class="mu">${esc(me.email||'')}</p>
   <label class="mu">Name</label><input id="sn" value="${esc(prof?.name||'')}">
   <label class="mu">I am a…</label><select id="sr">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${prof?.role==k?' selected':''}>${v}</option>`).join('')}</select>
-  ${prof?.role!='buyer'?`<label class="mu">Agency / company (optional)</label><input id="sa" maxlength="80" value="${esc(prof?.agency||'')}"><label class="mu">About me (shown on your public profile)</label><textarea id="sbio" rows="4" maxlength="400" placeholder="Areas you cover, years of experience, languages…">${esc(prof?.bio||'')}</textarea><label class="mu">WhatsApp number for clients who pay you (private until a client pays)</label><input id="swa" type="tel" placeholder="e.g. 0803 123 4567">`:''}<label class="mu" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="se" style="width:auto;margin:0" ${prof?.email_alerts!==false?'checked':''}> Email me about new messages</label>
+  ${prof?.role!='buyer'?`<label class="mu">Agency / company (optional)</label><input id="sa" maxlength="80" value="${esc(prof?.agency||'')}"><label class="mu">About me (shown on your public profile)</label><textarea id="sbio" rows="4" maxlength="400" placeholder="Areas you cover, years of experience, languages…">${esc(prof?.bio||'')}</textarea>${specBox()}<label class="mu">WhatsApp number for clients who pay you (private until a client pays)</label><input id="swa" type="tel" placeholder="e.g. 0803 123 4567">`:''}<label class="mu" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="se" style="width:auto;margin:0" ${prof?.email_alerts!==false?'checked':''}> Email me about new messages</label>
   <label class="mu" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="sact" style="width:auto;margin:3px 0 0" ${prof?.share_activity!==false?'checked':''}> Let agents and owners I have messaged see when I'm active on Nesta, for example that I viewed similar homes. They never see my searches or personal details.</label>
   <button class="btn w" onclick="saveSet()">Save changes</button><p id="er" class="er"></p>
   <h3>Appearance</h3><div class="row">${[['','Auto'],['light','☀️ Light'],['dark','🌙 Dark']].map(([k,v])=>`<button class="btn${th==k?'':' o'}" onclick="themeSet('${k}')">${v}</button>`).join('')}</div>
@@ -832,6 +881,7 @@ async function saveSet(){
   if($('sa')){upd.agency=$('sa').value.trim().slice(0,80)||null;upd.bio=$('sbio').value.trim().slice(0,400)||null}
   const {error}=await sb.from('profiles').update(upd).eq('id',me.id);
   if(error)return err(error.message);
+  if($('ssp')){const r3=await sb.rpc('set_agent_profile',{p_specialties:$('ssp').value.split(',').map(x=>x.trim()).filter(Boolean),p_show_deals:$('ssd').checked});if(r3.error)return err(r3.error.message)}
   if($('swa')){const wa=$('swa').value.replace(/[^\d+]/g,'');const r2=wa?await sb.from('agent_contacts').upsert({user_id:me.id,whatsapp:wa}):await sb.from('agent_contacts').delete().eq('user_id',me.id);if(r2.error)return err(r2.error.message)}
   await setUser(me);await loadAll();settingsM();good('Saved ✔');
 }
@@ -1117,9 +1167,11 @@ function rmM(i){EM.splice(i,1);renderEM()}
 async function profileM(uid){
   if(!uid)return;
   const {data:p}=await sb.from('profiles').select('*').eq('id',uid).maybeSingle();
+  if(p&&p.role=='buyer'&&me&&me.id==uid){alert('Your account is set up as a buyer, and buyers do not have a public profile. To get one, open Settings and change your role to Agent, Landlord or Inspector.');return}
   if(!p||p.role=='buyer'){alert('This person does not have a public profile.');return}
   {const [crs,trr]=await Promise.all([sb.from('credentials_public').select('*').eq('user_id',uid),sb.rpc('agent_trust',{uids:[uid]})]);CRED[uid]=crs.data||[];if(trr.data&&trr.data[0])TR[uid]=trr.data[0]}
   const cs=await sb.from('commission_stats').select('paid_count').eq('agent_id',uid).maybeSingle();const cpaid=cs.data?.paid_count||0;let cmr=[];if(me&&me.id==uid&&p.role=='agent'){const q=await sb.from('commissions').select('amount,status').eq('agent_id',uid);cmr=q.data||[]}
+  const dq=p.role=='inspector'?{data:[]}:await sb.rpc('agent_deals_public',{aid:uid}),DL=dq.data||[];
   const rs=(RT[uid]||[]).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)),n=rs.length,avg=n?rs.reduce((a,x)=>a+x.stars,0)/n:0;
   const ids=[...new Set(rs.map(x=>x.rater_id))],nm={};
   if(ids.length){const q=await sb.from('profiles').select('id,name').in('id',ids);(q.data||[]).forEach(x=>nm[x.id]=x.name)}
@@ -1127,15 +1179,15 @@ async function profileM(uid){
   const stars=k=>'★'.repeat(Math.round(k))+'☆'.repeat(5-Math.round(k));
   const badge=p.role=='landlord'&&v==1?'<span style="color:#7FD6E6;font-weight:700">🏠 Owner · ID verified</span>':v>=2?`<span style="color:#E3C16F;font-weight:700">★ Nesta Verified ${esc(R)}</span>`:v==1?'<span style="color:#9FE0BC;font-weight:700">🛡 Verified</span>':'<span style="color:#cfe0d6">Not yet verified</span>';
   const bars=[5,4,3,2,1].map(k=>{const c=rs.filter(x=>x.stars==k).length;return `<div class="rb"><span>${k}★</span><div class="pbar"><i style="width:${n?c/n*100:0}%"></i></div><span>${c}</span></div>`}).join('');
-  const revs=rs.length?rs.slice(0,20).map(x=>`<div class="rv"><span style="color:var(--ac)">${stars(x.stars)}</span> <b>${esc((nm[x.rater_id]||'User').split(' ')[0])}</b> <span class="mu">· ${new Date(x.created_at).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'})}</span>${x.comment?`<div>${esc(x.comment)}</div>`:''}</div>`).join(''):'<p class="mu">No reviews yet. People can review after they chat or book an inspection.</p>';
+  const revs=rs.length?rs.slice(0,20).map(x=>`<div class="rv"><span style="color:var(--ac)">${stars(x.stars)}</span> <b>${esc((nm[x.rater_id]||'User').split(' ')[0])}</b> <span class="vt">✔ Verified deal</span> <span class="mu">· ${new Date(x.created_at).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'})}</span>${x.comment?`<div>${esc(x.comment)}</div>`:''}</div>`).join(''):'<p class="mu">No verified reviews yet. Only people who paid through Nesta Escrow can review.</p>';
   const tl=(ok,t)=>`<div><span class="${ok?'y':'n'}">${ok?'✔':'○'}</span><span>${t}</span></div>`;
   const html=`<div class="dbar"><button style="left:12px" onclick="closeM()">←</button><button style="right:62px" onclick="shareP('${uid}')">⤴</button><button style="right:12px" onclick="closeM()">×</button></div>
   <div class="pcv"><div class="pav${v>=2?' gold':''}">${esc((p.name||'?').slice(0,1).toUpperCase())}</div><h2>${esc(p.name||'—')}</h2><div>${badge}</div><div style="margin-top:6px">${sealHTML(uid)}</div><div class="pm">${esc(R)}${p.agency?' · '+esc(p.agency):''}</div></div>
   <div class="dsheet">
    <div class="stats"><div><b>${lst.filter(x=>!isGone(x)).length}</b><span>Active</span></div><div><b>${n?avg.toFixed(1):'–'}</b><span>Rating</span></div><div><b>${n}</b><span>Reviews</span></div><div><b>${new Date(p.created_at).toLocaleDateString('en-NG',{month:'short',year:'2-digit'})}</b><span>Joined</span></div></div>
    ${cmPanel(uid,p,cmr)}${trCard(TR[uid])}<div class="sec"><h3>Trust &amp; verification</h3><div class="tl">${tl(v>=1,'Identity checked (government ID and selfie)')}${tl(v>=2,'Address and business details checked')}${tl(hasSeal(uid),(CRED[uid]||[]).length?'Licences verified: '+(CRED[uid]||[]).map(c=>esc(credLabel(c))).join(', '):'No professional licences verified yet')}${tl(cpaid>0,cpaid>0?cpaid+' commission'+(cpaid==1?'':'s')+' paid through Nesta Escrow':'No commissions paid through escrow yet')}${tl(lst.some(isGone),lst.filter(isGone).length+' propert'+(lst.filter(isGone).length==1?'y':'ies')+' sold or rented through Nesta')}${tl(n>0,n?n+' review'+(n==1?'':'s')+' from real clients':'No client reviews yet')}</div></div>
-   <div class="sec"><h3>About</h3><p style="white-space:pre-wrap;margin:0">${p.bio?esc(p.bio):'<span class="mu">This lister has not added a bio yet.</span>'}</p></div>
-   <div class="sec"><h3>Ratings &amp; reviews</h3>${n?`<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px"><div class="dp">${avg.toFixed(1)}</div><div><span style="color:var(--ac);font-size:20px">${stars(avg)}</span><br><span class="mu">${n} review${n==1?'':'s'}</span></div></div>${bars}`:''}${revs}</div>
+   ${specHTML(p)}${dealsHTML(DL,p)}<div class="sec"><h3>About</h3><p style="white-space:pre-wrap;margin:0">${p.bio?esc(p.bio):'<span class="mu">This lister has not added a bio yet.</span>'}</p></div>
+   <div class="sec"><h3>Ratings &amp; reviews</h3>${n?`<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px"><div class="dp">${avg.toFixed(1)}</div><div><span style="color:var(--ac);font-size:20px">${stars(avg)}</span><br><span class="mu">${n} review${n==1?'':'s'}</span></div></div>${bars}`:''}${revs}${legacyHTML(uid)}</div>
    <div class="sec"><h3>${p.role=='inspector'?'Inspector':'Active listings'}${p.role!='inspector'?' ('+lst.length+')':''}</h3>${p.role=='inspector'?'<p class="mu" style="margin:0">Book this inspector from any listing page for a flat fee.</p>':lst.length?`<div class="grid" style="padding-bottom:0">${lst.map(card).join('')}</div>`:'<p class="mu">No active listings right now.</p>'}</div>
    ${own?'':`<p class="c mu"><a style="cursor:pointer;text-decoration:underline" onclick="careM({about:'${uid}',aboutName:'${esc(p.name||'').replace(/'/g,'')}',kind:'${p.role=='inspector'?'inspector':p.role=='landlord'?'landlord':'agent'}'})">⚠ Report this ${esc(R.toLowerCase())}</a></p>`}
   </div>`;
@@ -1237,7 +1289,7 @@ function escRelease(id){
 }
 async function escDoRelease(id){
   const {error}=await sb.rpc('escrow_release',{eid:id});if(error)return err(error.message);
-  openM('<h2>✔ Funds released</h2><p>Thank you for confirming. The money reaches the agent within 24 hours.</p><button class="btn w" onclick="payM()">Back to my payments</button>');
+  openM(`<h2>✔ Funds released</h2><p>Thank you for confirming. The money reaches the agent within 24 hours.</p><button class="btn w" data-act="rateEsc" data-id="${id}">⭐ Review this deal</button><button class="btn o w" onclick="payM()">Back to my payments</button>`);
 }
 function escDispute(id){
   openM(`<h2>Report a Problem</h2><p class="mu">Tell us what went wrong. Nesta will review it and contact you. Your money stays safe until it is resolved.</p><textarea id="dr" rows="5" maxlength="500" placeholder="What happened?"></textarea><button class="btn w" onclick="escDoDispute(${id})">Report a Problem</button><button class="btn o w" onclick="payM()">Back</button><p id="er" class="er"></p>`);
@@ -1451,7 +1503,7 @@ async function oreview(i,ok){
 }
 
 /* ---------- shared deal rooms ---------- */
-let LEADN=0,VL={},ROOMFROM='';
+let LEADN=0,VL={},VB={},ROOMFROM='';
 const agoTxt=ts=>{const m=Math.max(1,Math.round((Date.now()-new Date(ts))/6e4));return m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
 function chatNote(id){
   const t=TH.find(x=>x.id==id);
@@ -1476,11 +1528,11 @@ async function roomM(rid,from){
   ROOMFROM=from||'';
   const {data:rm,error}=await sb.from('deal_rooms').select('*').eq('id',rid).maybeSingle();
   if(error||!rm)return alert(error?.message||'Deal room not found');
-  const [nt,dc,py,pf,ag]=await Promise.all([
+  const [nt,dc,py,pf,ag,tn]=await Promise.all([
     sb.from('room_notes').select('*').eq('room_id',rid).order('created_at',{ascending:false}).limit(100),
     sb.from('room_docs').select('*').eq('room_id',rid).order('created_at',{ascending:false}).limit(100),
     sb.rpc('room_payments',{rid}),
-    sb.from('profiles').select('id,name,role,verified,kyc_level').in('id',[rm.client_id,rm.agent_id]),sb.from('agency_agreements').select('*').eq('room_id',rid).order('created_at',{ascending:false})]);
+    sb.from('profiles').select('id,name,role,verified,kyc_level').in('id',[rm.client_id,rm.agent_id]),sb.from('agency_agreements').select('*').eq('room_id',rid).order('created_at',{ascending:false}),sb.from('tenancies').select('*').eq('room_id',rid).order('created_at',{ascending:false})]);
   const P=Object.fromEntries((pf.data||[]).map(x=>[x.id,x])),nm=id=>esc(P[id]?.name||'—');
   const paths=(dc.data||[]).map(d=>d.path),su={};
   if(paths.length){const r=await sb.storage.from('room-docs').createSignedUrls(paths,1800);(r.data||[]).forEach(x=>{if(x.signedUrl)su[x.path]=x.signedUrl})}
@@ -1496,7 +1548,7 @@ async function roomM(rid,from){
   openF('🤝 Deal room',`<p class="mu" style="margin-top:0">Private to you and ${nm(other)}. Notes and documents can not be edited or deleted, so there is a clear record for both of you.</p>${prop}
   <div class="agent" style="margin-top:10px"><div class="av">${esc((op.name||'?').slice(0,1).toUpperCase())}</div><div style="flex:1"><b>${nm(other)}</b><br><span class="mu">${mine?'Your agent or owner':'Your client'}</span></div><button class="btn o" onclick="thread(${rm.thread_id})">💬 Chat</button></div>
   <h3>Payments &amp; inspection</h3>${pay}<div class="row" style="margin-top:6px"><button class="btn o" onclick="payM()">💼 Secure payments</button><button class="btn" onclick="dealFromThread(${rm.thread_id})">🔒 Start a payment</button></div>
-  ${agrSection(rm,ag.data||[])}<h3>Viewing notes &amp; timeline</h3><select id="rnk" onchange="$('rnv').style.display=this.value=='viewing'?'':'none'"><option value="note">📝 Note</option><option value="viewing">📅 Viewing scheduled</option><option value="agreement">✅ Agreement or decision</option></select><input id="rnv" type="datetime-local" style="display:none"><textarea id="rnb" rows="2" maxlength="1000" placeholder="What was discussed or agreed?"></textarea><button class="btn w" onclick="noteAdd(${rid},${rm.thread_id})">Add to timeline</button>${notes}
+  ${tnSection(rm,tn.data||[])}${agrSection(rm,ag.data||[])}<h3>Viewing notes &amp; timeline</h3><select id="rnk" onchange="$('rnv').style.display=this.value=='viewing'?'':'none'"><option value="note">📝 Note</option><option value="viewing">📅 Viewing scheduled</option><option value="agreement">✅ Agreement or decision</option></select><input id="rnv" type="datetime-local" style="display:none"><textarea id="rnb" rows="2" maxlength="1000" placeholder="What was discussed or agreed?"></textarea><button class="btn w" onclick="noteAdd(${rid},${rm.thread_id})">Add to timeline</button>${notes}
   <h3>Documents</h3><input id="rdn" placeholder="Document name (optional)" maxlength="120"><input id="rdf" type="file" accept="image/*,application/pdf"><button class="btn w" id="rdb" onclick="docAdd(${rid},${rm.thread_id})">Upload document</button>${docs}`,back);
 }
 async function noteAdd(rid,tid){
@@ -1881,6 +1933,385 @@ let AGR={},AGC={};
 const AGST={sent:'⏳ Waiting for the client to sign',signed:'✔ Signed by both',declined:'✖ Declined',cancelled:'Cancelled'};
 const CMST={pending:'🟡 Agreed. Waiting for the client to pay it into escrow',ring_fenced:'🔒 Ring-fenced in Nesta Escrow',paid:'✔ Paid',disputed:'⚠ Disputed',cancelled:'↩ Cancelled or refunded'};
 const cmAmt=(t,v,p)=>t=='percent'?Math.round(p*v/100):Math.round(v);
+/* ===== Tenancy agreements and rent tracker (patch 21) =====
+   New buttons use data-act and one click handler. Ids are numbers only and every text value goes through esc(),
+   so nothing a user types can reach a script. */
+const FQ={annual:'per year',biannual:'every 6 months',quarterly:'every 3 months',monthly:'per month'},PER={annual:12,biannual:6,quarterly:3,monthly:1};
+const MTH={bank_transfer:'Bank transfer',cash:'Cash',pos:'POS',cheque:'Cheque',other:'Other'};
+const TNST={sent:'Waiting for the tenant to sign',active:'Signed and active',ended:'Ended',declined:'Declined by the tenant',cancelled:'Cancelled'};
+let TNC=null,TNI=[],TNN={},TNB=null,RENTN=0,RENTSEEN=false;
+const dTo=d=>Math.round((new Date(d+'T00:00:00')-new Date(new Date().toDateString()))/864e5);
+const opt=(v,t,s)=>`<option value="${v}"${String(s)==String(v)?' selected':''}>${t}</option>`;
+function rs(i){if(['paid','waived','claimed'].includes(i.status))return i.status;const d=dTo(i.due_date);return d<0?'overdue':d<=7?'due':i.status=='partial'?'partial':'upcoming'}
+function dueTxt(i){
+  const s=rs(i);if(s=='paid')return 'Paid'+(i.paid_at?' on '+dayY(i.paid_at):'');if(s=='waived')return 'Waived by the landlord';
+  if(s=='claimed')return 'Tenant says it is paid. The landlord needs to confirm.';
+  const d=dTo(i.due_date);if(d<0)return Math.abs(d)+(d==-1?' day':' days')+' overdue';if(d==0)return 'Due today';if(d<=7)return 'Due in '+d+(d==1?' day':' days');return 'Due '+dayY(i.due_date)
+}
+async function tnMsg(text){try{if(!TNC||!TNC.room_id)return;const {data:rm}=await sb.from('deal_rooms').select('thread_id').eq('id',TNC.room_id).maybeSingle();if(rm)await sb.from('messages').insert({thread_id:rm.thread_id,body:text})}catch(e){}}
+
+function tnSection(rm,list){
+  const l=rm.listing_id?L.find(x=>x.id==rm.listing_id):null,isL=rm.agent_id==me.id;
+  const canMake=isL&&['agent','landlord'].includes(prof?.role)&&(!l||l.mode=='rent')&&!list.some(t=>['sent','active'].includes(t.status));
+  if(!list.length&&!canMake)return '';
+  const rows=list.map(t=>`<div class="note"><b>Tenancy agreement #${t.id}</b><br>${esc(TNST[t.status]||t.status)}<br>${N(t.rent_amount)} ${FQ[t.frequency]||''} for ${t.term_months} months from ${dayY(t.start_date)}<div class="row" style="margin-top:8px">${ab('tnView',t.id,t.status=='sent'&&!isL?'Review and sign':'Open','btn o')}</div></div>`).join('');
+  return `<h3>📄 Tenancy agreement and rent</h3><p class="mu" style="margin-top:0">Write the tenancy agreement here, sign it in the app, then track every rent payment in one place.</p>${rows||'<p class="mu">No tenancy agreement yet.</p>'}${canMake?ab('tnNew',rm.id,'Create tenancy agreement','btn w'):''}`;
+}
+ACT.tnNew=id=>tnM(id);
+ACT.tnView=id=>tnView(id);
+
+async function tnM(rid){
+  const {data:rm}=await sb.from('deal_rooms').select('*').eq('id',rid).maybeSingle();if(!rm)return alert('Deal room not found');
+  const l=rm.listing_id?L.find(x=>x.id==rm.listing_id):null,own=prof?.role=='landlord',sd=new Date(Date.now()+14*864e5).toISOString().slice(0,10);
+  TNB={rid,tid:rm.thread_id};
+  openF('📄 Tenancy agreement',`<p class="mu" style="margin-top:0">Fill in what you agreed. The agreement is written for you from these answers, and the tenant signs it in the app. Every payment then appears in your rent tracker.</p>
+  <label class="mu">Landlord's full name</label><input id="tn_ll" maxlength="80" value="${own?esc(prof.name):''}" placeholder="Name of the property owner">
+  <label class="mu">You are signing as</label><select id="tn_cp">${own?opt('landlord','The landlord','landlord'):opt('agent','Agent for the landlord','agent')+opt('landlord','The landlord','agent')}</select>
+  <label class="mu">Start date</label><input id="tn_sd" type="date" value="${sd}">
+  <div class="row"><div><label class="mu">Length</label><select id="tn_mo" onchange="tnCalc()">${[6,12,24,36].map(m=>opt(m,m+' months',12)).join('')}</select></div><div><label class="mu">Rent is paid</label><select id="tn_fq" onchange="tnCalc()">${Object.keys(FQ).map(k=>opt(k,FQ[k],'annual')).join('')}</select></div></div>
+  <label class="mu">Rent for each payment (₦)</label><input id="tn_rt" type="number" inputmode="numeric" min="1000" oninput="tnCalc()" value="${l&&l.price?Math.round(l.price):''}" placeholder="For example 1500000">
+  <label class="mu">Caution deposit (₦, enter 0 if none)</label><input id="tn_dp" type="number" inputmode="numeric" min="0" value="0" oninput="tnCalc()">
+  <div class="row"><div><label class="mu">Notice to end</label><select id="tn_nt">${[30,60,90,180].map(m=>opt(m,m+' days',90)).join('')}</select></div><div><label class="mu">Bills paid by</label><select id="tn_ut">${opt('tenant','The tenant','tenant')}${opt('landlord','The landlord','tenant')}${opt('shared','Shared','tenant')}</select></div></div>
+  <div class="note" id="tn_sm"></div>
+  <button class="btn o w" data-act="tnPreview" data-id="0">Preview the agreement</button><div class="agt" id="tn_pv" style="display:none;margin-top:10px"></div>
+  <h3>Sign and send</h3><input id="tn_sg" maxlength="80" placeholder="Type your full name to sign"><label class="mu" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="tn_ck" style="width:auto;margin-top:4px"> I have read the agreement and I agree to it. I understand my typed name is my signature.</label>
+  <button class="btn w" data-act="tnSend" data-id="0">Sign and send to the tenant</button>`,()=>roomM(rid,ROOMFROM));
+  tnCalc();
+}
+function tnCalc(){
+  const m=+$('tn_mo').value,f=$('tn_fq').value,r=+$('tn_rt').value,d=+$('tn_dp').value,n=Math.ceil(m/PER[f]);
+  $('tn_sm').innerHTML=r>0?`That is <b>${n} rent ${n==1?'payment':'payments'} of ${N(r)}</b>, ${N(n*r)} over ${m} months${d>0?', plus a deposit of '+N(d):''}. The first payment is due on the start date.`:'Enter the rent to see the payment plan.';
+}
+const tnArgs=()=>({rid:TNB.rid,p_ll:$('tn_ll').value.trim(),p_cap:$('tn_cp').value,p_start:$('tn_sd').value,p_months:+$('tn_mo').value,p_freq:$('tn_fq').value,p_rent:+$('tn_rt').value,p_dep:+$('tn_dp').value||0,p_notice:+$('tn_nt').value,p_util:$('tn_ut').value});
+ACT.tnPreview=async()=>{
+  const {data,error}=await sb.rpc('tenancy_preview',tnArgs());if(error)return alert(error.message);
+  const e=$('tn_pv');e.style.display='block';e.textContent=data;e.scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+ACT.tnSend=async(_,b)=>{
+  const sg=$('tn_sg').value.trim();
+  if(sg.length<3)return alert('Type your full name to sign');
+  if(!$('tn_ck').checked)return alert('Tick the box to confirm you agree');
+  b.disabled=true;
+  const {data,error}=await sb.rpc('tenancy_create',{...tnArgs(),p_sig:sg});
+  if(error){b.disabled=false;return alert(error.message)}
+  try{await sb.from('messages').insert({thread_id:TNB.tid,body:'📄 I sent you a tenancy agreement (#'+data+'). Please open the deal room to read and sign it.'})}catch(e){}
+  tnView(data);
+};
+
+async function tnView(id){
+  const {data:t,error}=await sb.from('tenancies').select('*').eq('id',id).maybeSingle();
+  if(error||!t)return alert(error?.message||'Tenancy not found');
+  const [it,pf]=await Promise.all([sb.from('rent_items').select('*').eq('tenancy_id',id).order('due_date').order('seq'),sb.from('profiles').select('id,name').in('id',[t.landlord_id,t.tenant_id])]);
+  TNC=t;TNI=it.data||[];TNN=Object.fromEntries((pf.data||[]).map(x=>[x.id,x.name]));
+  const isL=t.landlord_id==me.id,isT=t.tenant_id==me.id,when=d=>new Date(d).toLocaleString('en-NG',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
+  const sigs=`<div class="sig"><div>Landlord<b>${esc(t.landlord_signed_name||'')}</b><span class="mu">${t.landlord_signed_at?when(t.landlord_signed_at):''}</span></div><div>Tenant<b>${t.tenant_signed_name?esc(t.tenant_signed_name):'<span class="mu" style="font:inherit">Not signed yet</span>'}</b><span class="mu">${t.tenant_signed_at?when(t.tenant_signed_at):''}</span></div></div>`;
+  let act='';
+  if(t.status=='sent'&&isT)act=`<h3>Sign this agreement</h3><input id="tn_s2" maxlength="80" placeholder="Type your full name to sign"><label class="mu" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="tn_k2" style="width:auto;margin-top:4px"> I have read this agreement and I agree to it. I understand my typed name is my signature.</label><div class="row">${ab('tnSign',t.id,'Sign agreement')}${ab('tnDecline',t.id,'Decline','btn o')}</div>`;
+  else if(t.status=='sent'&&isL)act=`<p class="mu">Waiting for ${esc(TNN[t.tenant_id]||'the tenant')} to sign.</p>${ab('tnCancel',t.id,'Cancel this agreement','btn o w')}`;
+  let ledger='';
+  if(['active','ended'].includes(t.status)){
+    const live=TNI.filter(i=>i.status!='waived'),total=live.reduce((s,i)=>s+Number(i.amount),0),got=live.reduce((s,i)=>s+Number(i.paid_amount),0),pct=total?Math.min(100,Math.round(got/total*100)):0;
+    ledger=`<h3>Rent ledger</h3><div class="rsum"><b>${N(got)}</b> of ${N(total)} paid<div class="rbar"><i style="width:${pct}%"></i></div></div><div class="tl2">${TNI.map(i=>rentRow(i,isL,isT)).join('')||'<p class="mu">No payments yet.</p>'}</div>`;
+    if(isL&&t.status=='active')ledger+=`<p class="mu" style="font-size:13px">When the tenancy ends and the keys are returned, close it here. Closing stops new payments being recorded.</p>${ab('tnEnd',t.id,'End this tenancy','btn o w')}`;
+  }
+  openF('🏠 '+esc(t.listing_title),`<p class="mu" style="margin-top:0">${isL?'Tenant: '+esc(TNN[t.tenant_id]||''):'Landlord: '+esc(t.landlord_name)}<br>${esc(TNST[t.status]||t.status)}</p>${act}${ledger}<details style="margin-top:14px"><summary><b>Read the agreement</b></summary><div class="agt" style="margin-top:8px">${esc(t.terms)}</div>${sigs}<p class="mu" style="font-size:12px;margin:0 0 10px">Document fingerprint: ${esc((t.terms_hash||'').slice(0,16))}…</p>${ab('tnPrint',t.id,'🖨 Print or save as PDF','btn o w')}</details>`,t.room_id?()=>roomM(t.room_id,ROOMFROM):()=>tenM());
+}
+function rentRow(i,isL,isT){
+  const s=rs(i),sym={paid:'✓',waived:'–',claimed:'…',overdue:'!',due:'•',partial:'½',upcoming:''}[s],on=TNC.status=='active',open=['upcoming','due','overdue','partial'].includes(s),a=[];
+  if(i.proof_path)a.push(ab('rentProof',i.id,'View proof','btn o sm'));
+  if(Number(i.paid_amount)>0)a.push(ab('rentReceipt',i.id,'🧾 Receipt','btn o sm'));
+  if(on&&isT&&open)a.push(ab('rentClaim',i.id,"I've paid",'btn sm'));
+  if(on&&isL&&s=='claimed')a.push(ab('rentRecord',i.id,'Confirm payment','btn sm'),ab('rentReject',i.id,'Not received','btn o sm'));
+  if(on&&isL&&open)a.push(ab('rentRecord',i.id,'Record payment','btn sm'),ab('rentWaive',i.id,'Waive','btn o sm'));
+  const part=Number(i.paid_amount)>0&&s!='paid'?`<div class="mu">${N(i.paid_amount)} received so far</div>`:'',nt=(isL&&i.note?`<div class="mu">Tenant note: ${esc(i.note)}</div>`:'')+(i.landlord_note?`<div class="mu">Landlord note: ${esc(i.landlord_note)}</div>`:''),m=i.method?` by ${esc(MTH[i.method]||i.method)}`:'';
+  return `<div class="ri"><span class="mk ${s}">${sym}</span><div class="rb"><b>${esc(i.label)}</b><div class="mu rd ${s}">${esc(dueTxt(i))}${s=='paid'?m:''}</div>${part}${nt}${a.length?`<div class="ra">${a.join('')}</div>`:''}</div><div class="rm">${N(i.amount)}</div></div>`;
+}
+ACT.tnSign=async(id)=>{
+  const n=$('tn_s2').value.trim();if(n.length<3)return alert('Type your full name to sign');
+  if(!$('tn_k2').checked)return alert('Tick the box to confirm you agree');
+  const {error}=await sb.rpc('tenancy_sign',{tid:id,sig:n});if(error)return alert(error.message);
+  await tnMsg('✔ I signed the tenancy agreement #'+id+'. The rent tracker is now open.');tnView(id);
+};
+ACT.tnDecline=async id=>{if(!confirm('Decline this agreement?'))return;const {error}=await sb.rpc('tenancy_decline',{tid:id});if(error)return alert(error.message);await tnMsg('I declined tenancy agreement #'+id+'.');tnView(id)};
+ACT.tnCancel=async id=>{if(!confirm('Cancel this agreement? The tenant will no longer be able to sign it.'))return;const {error}=await sb.rpc('tenancy_cancel',{tid:id});if(error)return alert(error.message);tnView(id)};
+ACT.tnEnd=async id=>{if(!confirm('End this tenancy? You will not be able to record new payments.'))return;const {error}=await sb.rpc('tenancy_end',{tid:id});if(error)return alert(error.message);await tnMsg('The tenancy (agreement #'+id+') has ended.');tnView(id)};
+ACT.tnPrint=()=>{
+  const t=TNC,w=window.open('','_blank');if(!w)return alert('Allow pop-ups to print.');
+  w.document.write(`<html><head><title>Tenancy agreement #${t.id}</title><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:Georgia,serif;padding:24px;max-width:720px;margin:auto"><pre style="white-space:pre-wrap;font:14px/1.6 Georgia,serif">${esc(t.terms)}</pre><hr><p><b>Landlord:</b> ${esc(t.landlord_signed_name||'')} ${t.landlord_signed_at?'('+esc(new Date(t.landlord_signed_at).toLocaleString('en-NG'))+')':''}<br><b>Tenant:</b> ${esc(t.tenant_signed_name||'Not signed')} ${t.tenant_signed_at?'('+esc(new Date(t.tenant_signed_at).toLocaleString('en-NG'))+')':''}</p><p style="font-size:12px;color:#666">Signed in the Nesta app. Document fingerprint (SHA-256): ${esc(t.terms_hash||'')}</p></body></html>`);
+  w.document.close();w.focus();w.print();
+};
+ACT.rentProof=async id=>{const i=TNI.find(x=>x.id==id);if(!i||!i.proof_path)return;const r=await sb.storage.from('rent-proofs').createSignedUrl(i.proof_path,300);if(r.error)return alert(r.error.message);window.open(r.data.signedUrl,'_blank','noopener')};
+ACT.rentReceipt=id=>{
+  const i=TNI.find(x=>x.id==id),t=TNC;if(!i||!t)return;const w=window.open('','_blank');if(!w)return alert('Allow pop-ups to print.');
+  const no='NR-'+t.id+'-'+i.id,pd=i.paid_at?new Date(i.paid_at).toLocaleDateString('en-NG',{day:'numeric',month:'long',year:'numeric'}):'';
+  w.document.write(`<html><head><title>Rent receipt ${no}</title><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:Georgia,serif;padding:24px;max-width:640px;margin:auto"><h2>Rent receipt</h2><p>Receipt no. ${no}</p><p><b>Received from:</b> ${esc(TNN[t.tenant_id]||'Tenant')}<br><b>Received by:</b> ${esc(t.landlord_name)}<br><b>Property:</b> ${esc(t.listing_title)}<br><b>For:</b> ${esc(i.label)}<br><b>Amount received:</b> NGN ${Number(i.paid_amount).toLocaleString('en-NG')}<br><b>Date:</b> ${esc(pd)}<br><b>Method:</b> ${esc(MTH[i.method]||'')}${i.reference?'<br><b>Reference:</b> '+esc(i.reference):''}</p><p style="font-size:12px;color:#666">Recorded in the Nesta rent tracker under tenancy agreement #${t.id}.</p></body></html>`);
+  w.document.close();w.focus();w.print();
+};
+const mthSel=(id,s)=>`<select id="${id}">${Object.keys(MTH).map(k=>opt(k,MTH[k],s)).join('')}</select>`;
+ACT.rentClaim=id=>{
+  const i=TNI.find(x=>x.id==id);if(!i)return;
+  openF("I've paid",`<p class="mu" style="margin-top:0">${esc(i.label)}: <b>${N(i.amount-i.paid_amount)}</b>. Your landlord will check and confirm. Keep your bank receipt.</p><label class="mu">How did you pay?</label>${mthSel('rc_m','bank_transfer')}<label class="mu">Reference or last digits of the transfer (optional)</label><input id="rc_r" maxlength="80"><label class="mu">Note to the landlord (optional)</label><textarea id="rc_n" rows="2" maxlength="300"></textarea><label class="mu">Photo or PDF of your receipt (optional, up to 5 MB)</label><input id="rc_f" type="file" accept="image/*,application/pdf">${ab('rentClaimGo',i.id,'Send to the landlord','btn w')}`,()=>tnView(TNC.id));
+};
+ACT.rentClaimGo=async(id,b)=>{
+  b.disabled=true;let proof=null;
+  try{
+    const f=$('rc_f').files[0];
+    if(f){
+      if(f.size>5e6)throw new Error('That file is larger than 5 MB. Choose a smaller photo or PDF.');
+      let blob=f,ext=f.type=='application/pdf'?'pdf':'jpg',ct=f.type;
+      if((f.type||'').startsWith('image/')){blob=await shrink(f);ct='image/jpeg'}else if(f.type!='application/pdf')throw new Error('Choose a photo or a PDF.');
+      const path=`${TNC.id}/${me.id}-${Date.now()}.${ext}`,up=await sb.storage.from('rent-proofs').upload(path,blob,{contentType:ct});if(up.error)throw up.error;proof=path;
+    }
+    const {error}=await sb.rpc('rent_claim',{iid:id,p_method:$('rc_m').value,p_ref:$('rc_r').value.trim()||null,p_note:$('rc_n').value.trim()||null,p_proof:proof});if(error)throw error;
+    const i=TNI.find(x=>x.id==id);await tnMsg('💸 I paid '+(i?i.label:'rent')+'. Please open the rent ledger and confirm you received it.');
+    tnView(TNC.id);
+  }catch(e){alert(e.message||String(e));b.disabled=false}
+};
+ACT.rentRecord=id=>{
+  const i=TNI.find(x=>x.id==id);if(!i)return;const left=Math.max(0,Number(i.amount)-Number(i.paid_amount)),td=new Date().toISOString().slice(0,10);
+  openF(i.status=='claimed'?'Confirm payment':'Record payment',`<p class="mu" style="margin-top:0">${esc(i.label)}. Still owed: <b>${N(left)}</b>.${i.status=='claimed'?' The tenant says they paid.':''}</p><label class="mu">Amount you received (₦)</label><input id="rr_a" type="number" inputmode="numeric" min="1" max="${left}" value="${left}"><label class="mu">Date received</label><input id="rr_d" type="date" max="${td}" value="${td}"><label class="mu">How was it paid?</label>${mthSel('rr_m',i.method||'bank_transfer')}<label class="mu">Reference (optional)</label><input id="rr_r" maxlength="80" value="${esc(i.reference||'')}"><label class="mu">Note (optional)</label><textarea id="rr_n" rows="2" maxlength="300"></textarea>${ab('rentRecordGo',i.id,'Save payment','btn w')}`,()=>tnView(TNC.id));
+};
+ACT.rentRecordGo=async(id,b)=>{
+  const a=+$('rr_a').value;if(!(a>0))return alert('Enter the amount you received');
+  b.disabled=true;
+  const {error}=await sb.rpc('rent_record',{iid:id,p_amount:a,p_method:$('rr_m').value,p_ref:$('rr_r').value.trim()||null,p_note:$('rr_n').value.trim()||null,p_date:$('rr_d').value||null});
+  if(error){b.disabled=false;return alert(error.message)}
+  const i=TNI.find(x=>x.id==id);await tnMsg('🧾 I recorded your payment of '+N(a)+(i?' for '+i.label:'')+'. You can print a receipt from the rent ledger.');
+  tnView(TNC.id);
+};
+ACT.rentReject=async id=>{
+  const n=prompt('Tell the tenant what is missing, for example "I have not seen it in my account".');if(n===null)return;
+  const {error}=await sb.rpc('rent_reject',{iid:id,p_note:n.trim()||null});if(error)return alert(error.message);
+  await tnMsg('I could not confirm your payment yet. '+(n.trim()?'Note: '+n.trim():'Please check the rent ledger.'));tnView(TNC.id);
+};
+ACT.rentWaive=async id=>{
+  if(!confirm('Waive this payment? The tenant will not need to pay it.'))return;
+  const n=prompt('Reason (optional)');if(n===null)return;
+  const {error}=await sb.rpc('rent_waive',{iid:id,p_note:n.trim()||null});if(error)return alert(error.message);tnView(TNC.id);
+};
+
+/* ===== Specialties, completed deals and referral split (patch 22) ===== */
+const SPEC=['Lekki rentals','Ibeju-Lekki land','Diaspora sales','Abuja rentals','Short lets','Land and survey','Off-plan homes','Student housing'];
+let RF=null,RFN='',REFSEL=null,REFRES=[],REFN=0,REFT=null;
+function specBox(){
+  if(!['agent','landlord'].includes(prof?.role))return '';
+  return `<label class="mu">Specialties (up to 6, separated by commas)</label><input id="ssp" maxlength="200" value="${esc((prof?.specialties||[]).join(', '))}" placeholder="For example: Lekki rentals, Diaspora sales"><div class="chips">${SPEC.map((s,i)=>`<button type="button" class="chip" data-act="specAdd" data-id="${i}">${esc(s)}</button>`).join('')}</div><label class="mu" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="ssd" style="width:auto;margin:3px 0 0" ${prof?.show_deals!==false?'checked':''}> Show my completed deals on my public profile. Only the deal type, property type, area and month appear. No names and no prices.</label>`;
+}
+ACT.specAdd=i=>{const e=$('ssp');if(!e)return;const cur=e.value.split(',').map(x=>x.trim()).filter(Boolean);if(cur.length>=6||cur.some(x=>x.toLowerCase()==SPEC[i].toLowerCase()))return;cur.push(SPEC[i]);e.value=cur.join(', ')};
+function specHTML(p){
+  const s=(p.specialties||[]);if(!s.length)return '';
+  return `<div class="sec"><h3>Specialties</h3><div class="chips">${s.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div></div>`;
+}
+function dealsHTML(rows,p){
+  if(!rows.length||p.role=='inspector')return '';
+  const V={rent:'Rented',sale:'Sold',land:'Land sold',other:'Deal closed'};
+  return `<div class="sec"><h3>Completed deals (${rows.length})</h3><p class="mu" style="margin-top:0">Closed through Nesta Escrow. Names and prices are never shown.</p>${rows.map(d=>`<div class="rv"><b>${esc(V[d.deal_type]||'Deal closed')}</b> ${esc(d.prop_type||'Property')} in ${esc((d.area?d.area+', ':'')+(d.city||''))} <span class="mu">${esc(new Date(d.closed_month+'T00:00:00').toLocaleDateString('en-NG',{month:'short',year:'numeric'}))}</span></div>`).join('')}</div>`;
+}
+
+const RFST={proposed:'Waiting for a reply',accepted:'Agreed',declined:'Declined',cancelled:'Cancelled'};
+const RFCM={not_started:'Waiting for the client to sign the agreement',pending:'Waiting for the client to pay the commission into escrow',ring_fenced:'Held in Nesta Escrow and set aside',paid:'Paid out',disputed:'In dispute',cancelled:'Cancelled'};
+function refBox(a,c,rf){
+  const open=['sent','signed'].includes(a.status)&&(!c||c.status=='pending');
+  if(rf&&rf.status=='accepted')return `<h3>Shared commission</h3><div class="note">Shared with <b>${esc(RFN||'the referring agent')}</b>: they receive <b>${N(rf.referrer_amount)}</b> (${rf.share_pct}%) and you receive <b>${N(rf.lister_amount)}</b>. The client still pays ${N(a.comm_amount)}. This split is agreed and locked.</div>`;
+  if(rf&&rf.status=='proposed')return `<h3>Shared commission</h3><div class="note">Waiting for <b>${esc(RFN||'the agent')}</b> to accept a ${rf.share_pct}% share (${N(rf.referrer_amount)}).</div>${open?ab('refCancel',rf.id,'Cancel this proposal','btn o w'):''}`;
+  if(!open)return '';
+  REFSEL=null;REFRES=[];
+  return `<h3>Share this commission</h3>${rf&&rf.status=='declined'?`<p class="mu" style="margin-top:0">${esc(RFN||'The agent')} declined your last proposal. You can choose someone else.</p>`:''}<details><summary><b>Refer this deal to another agent</b></summary><p class="mu">Another Nesta agent brought the client or is helping close the deal? Agree their share here. The client pays the same commission, and the split is tracked with the escrow.</p><input id="rf_q" placeholder="Search a verified agent by name" oninput="refSearch()" autocomplete="off"><div id="rf_r"></div><div id="rf_s" class="note" style="display:none"></div><label class="mu">Their share of the commission</label><select id="rf_p">${[5,10,15,20,25,30,40,50].map(v=>opt(v,v+'%',20)).join('')}</select><input id="rf_n" maxlength="200" placeholder="Note to the agent (optional)">${ab('refSend',a.id,'Send proposal','btn w')}</details>`;
+}
+function refSearch(){
+  clearTimeout(REFT);REFT=setTimeout(async()=>{
+    const q=($('rf_q')||{value:''}).value.trim(),e=$('rf_r');if(!e)return;
+    if(q.length<2){e.innerHTML='';return}
+    const {data,error}=await sb.rpc('agent_search',{q});if(error){e.innerHTML='';return}
+    REFRES=data||[];
+    e.innerHTML=REFRES.length?REFRES.map((x,i)=>`<div class="note" style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span><b>${esc(x.name)}</b>${x.agency?'<br><span class="mu">'+esc(x.agency)+'</span>':''}${(x.specialties||[]).length?'<br><span class="mu">'+esc(x.specialties.join(', '))+'</span>':''}</span>${ab('refPick',i,'Choose','btn sm')}</div>`).join(''):'<p class="mu">No fully verified agent found with that name.</p>';
+  },300);
+}
+ACT.refPick=i=>{REFSEL=REFRES[i]||null;if(!REFSEL)return;$('rf_r').innerHTML='';$('rf_q').value='';const s=$('rf_s');s.style.display='block';s.innerHTML='Referring agent: <b>'+esc(REFSEL.name)+'</b>'};
+ACT.refSend=async(id,b)=>{
+  if(!REFSEL)return alert('Search for an agent and choose one first');
+  b.disabled=true;
+  const {error}=await sb.rpc('referral_propose',{aid:id,p_referrer:REFSEL.id,p_pct:+$('rf_p').value,p_note:$('rf_n').value.trim()||null});
+  if(error){b.disabled=false;return alert(error.message)}
+  agrView(id);
+};
+ACT.refCancel=async id=>{if(!confirm('Cancel this proposal?'))return;const {error}=await sb.rpc('referral_cancel',{rid:id});if(error)return alert(error.message);if(RF)agrView(RF.agreement_id)};
+ACT.refAccept=async id=>{const {error}=await sb.rpc('referral_respond',{rid:id,accept:true});if(error)return alert(error.message);refM()};
+ACT.refDecline=async id=>{if(!confirm('Decline this referral?'))return;const {error}=await sb.rpc('referral_respond',{rid:id,accept:false});if(error)return alert(error.message);refM()};
+ACT.refM=()=>refM();
+async function refM(){
+  if(!me)return authM();
+  const {data,error}=await sb.rpc('referral_board');if(error)return alert(error.message);
+  const R=data||[],inc=R.filter(r=>r.my_role=='referrer'&&r.status=='proposed'),rest=R.filter(r=>!inc.includes(r));
+  const mineGot=s=>R.filter(r=>r.my_role=='referrer'&&r.status=='accepted'&&r.comm_status==s).reduce((t,r)=>t+Number(r.referrer_amount),0);
+  const V={rent:'Rent',sale:'Sale',land:'Land',other:'Deal'};
+  const strip=R.some(r=>r.my_role=='referrer'&&r.status=='accepted')?`<div class="rstat"><div><b>${N(mineGot('pending')+mineGot('not_started'))}</b>waiting for the client</div><div><b>${N(mineGot('ring_fenced'))}</b>held in escrow</div><div><b>${N(mineGot('paid'))}</b>paid to you</div></div>`:'';
+  const incH=inc.length?`<h3>Proposals for you</h3>${inc.map(r=>`<div class="note"><b>${esc(r.other_name)}</b> wants to share a ${esc((V[r.deal_type]||'deal').toLowerCase())} commission with you.<br>${esc(r.listing_title||'Property')}<br>You would receive <b>${N(r.referrer_amount)}</b> (${r.share_pct}% of ${N(r.comm_total)}).<div class="row" style="margin-top:8px">${ab('refAccept',r.id,'Accept')}${ab('refDecline',r.id,'Decline','btn o')}</div></div>`).join('')}`:'';
+  const line=r=>r.status!='accepted'?RFST[r.status]:(['declined','cancelled'].includes(r.agr_status)?'The agreement was closed':RFCM[r.comm_status]||r.comm_status);
+  const rows=rest.map(r=>r.my_role=='referrer'
+    ?`<div class="note"><b>${esc(r.listing_title||'Property')}</b><br>Referred to ${esc(r.other_name)}. You receive <b>${N(r.referrer_amount)}</b> (${r.share_pct}%).<br>${esc(line(r))}</div>`
+    :`<div class="note"><b>${esc(r.listing_title||'Property')}</b><br>Shared with ${esc(r.other_name)}. They receive <b>${N(r.referrer_amount)}</b> (${r.share_pct}%) and you keep <b>${N(r.lister_amount)}</b>.<br>${esc(line(r))}</div>`).join('');
+  openF('🤝 Co-agent referrals',`<p class="mu" style="margin-top:0">When two agents work one deal, the split is agreed here, locked before the client pays, and tracked with the escrow. Test mode: no real money moves yet.</p>${strip}${incH}${rows?'<h3>Your referral deals</h3>'+rows:(inc.length?'':'<p class="mu">No referral deals yet. Open one of your agreements and choose "Refer this deal to another agent".</p>')}`,null);
+}
+async function refPing(){
+  try{
+    if(prof?.role!='agent'){REFN=0;return}
+    const r=await sb.from('referrals').select('id',{count:'exact',head:true}).eq('referrer_id',me.id).eq('status','proposed');
+    REFN=r.count||0;
+    if(REFN&&!REFSEEN2){REFSEEN2=true;toast('🤝 '+REFN+(REFN==1?' referral proposal is':' referral proposals are')+' waiting for you',0,refM)}
+  }catch(e){REFN=0}
+}
+let REFSEEN2=false;
+
+/* ===== Listing performance, bulk tools and market snapshot (patch 24) ===== */
+let INSD=30,INSR=[],INSS=new Set(),INSTAB='perf',MKT=null,MKA=[],MKY=[],MKQ={mode:'rent',type:'',beds:'',city:'',area:''};
+const nS=n=>{n=Number(n)||0;return n>=1e6?'₦'+(n/1e6).toFixed(n>=1e7?0:1).replace(/\.0$/,'')+'M':n>=1e3?'₦'+Math.round(n/1e3)+'k':'₦'+n};
+const pc=(a,b)=>b>0?Math.round((a-b)/b*100):null;
+ACT.insM=()=>insightsM();
+ACT.insTab=n=>insightsM(n==2?'mkt':'perf');
+async function insightsM(tab){
+  if(!me)return authM();
+  if(tab)INSTAB=tab;
+  const shell=`<div class="tabs" style="margin-top:0">${ab('insTab',1,'My listings','tab'+(INSTAB=='perf'?' on':''))}${ab('insTab',2,'Market snapshot','tab'+(INSTAB=='mkt'?' on':''))}</div>`;
+  const body=INSTAB=='perf'?await insPerf():await mktBody();
+  openF('📊 Insights',shell+body,null);
+  if(INSTAB=='perf')insBar();else mkRun();
+}
+
+/* ---------- my listings: what is working ---------- */
+function insTip(r){
+  const pr=pc(r.views,r.views_prev),stale=r.confirmed_at&&(Date.now()-new Date(r.confirmed_at))/864e5>=45;
+  if(stale)return 'Confirm this listing is still available. Listings that are not confirmed for 45 days are marked as possibly gone.';
+  if(r.days_listed>=7&&r.views==0)return 'No views yet. Check the photos and title, and share the link on WhatsApp.';
+  if(r.views>=20&&r.enquiries==0)return 'Plenty of views but no messages. The price or the photos may be putting people off.';
+  if(r.enquiries>=3&&r.escrow_starts==0&&r.inspections==0)return 'People are asking but not committing. Offer an inspection date or explain the fees up front.';
+  if(r.views_prev>=10&&pr!==null&&pr<=-50)return 'Views have dropped by half. Confirming the listing or a small price change can bring people back.';
+  return '';
+}
+async function insPerf(){
+  const {data,error}=await sb.rpc('listing_performance',{p_days:INSD});
+  if(error)return `<p class="mu">${esc(error.message)}</p>`;
+  INSR=data||[];
+  const live=INSR.filter(r=>['active','under_offer'].includes(r.status)).sort((a,b)=>b.views-a.views||b.enquiries-a.enquiries),gone=INSR.length-live.length;
+  const T=k=>live.reduce((s,r)=>s+Number(r[k]),0);
+  INSS=new Set([...INSS].filter(id=>live.some(r=>r.listing_id==id)));
+  const days=[7,30,90].map(d=>ab('insDays',d,'Last '+d+' days','btn sm'+(INSD==d?'':' o'))).join('');
+  const rows=live.map(r=>{
+    const tr=pc(r.views,r.views_prev),tip=insTip(r),sel=INSS.has(r.listing_id),loc=(r.area?r.area+', ':'')+r.city;
+    return `<div class="pf"><div class="t"><div><b>${esc(r.title)}</b><div class="mu">${esc(loc)}, ${N(r.price)}${r.mode=='rent'?' a year':''}${r.status=='under_offer'?', under offer':''}</div></div>${ab('insSel',r.listing_id,sel?'✓ Selected':'Select','btn sm'+(sel?'':' o'))}</div><div class="n"><span><b>${r.views}</b> views${tr!==null&&r.views_prev>0?' ('+(tr>=0?'+':'')+tr+'%)':''}</span><span><b>${r.enquiries}</b> enquiries</span><span><b>${r.saves}</b> saves</span><span><b>${r.escrow_starts}</b> escrow starts</span><span><b>${r.inspections}</b> inspections</span></div>${tip?`<div class="tip">${esc(tip)}</div>`:''}<div class="ra">${ab('insOpen',r.listing_id,'View listing','btn o sm')}</div></div>`;
+  }).join('');
+  return `<div class="ra" style="margin:10px 0">${days}</div>
+  <div class="rstat"><div><b>${T('views')}</b>views</div><div><b>${T('enquiries')}</b>enquiries</div><div><b>${T('escrow_starts')}</b>escrow starts</div><div><b>${T('saves')}</b>saves</div></div>
+  <p class="mu" style="font-size:13px;margin-top:0">Views count people who open your listing in the app, signed in or not, and skip your own visits. Enquiries are different people who messaged you in the last ${INSD} days. Saves are all time.</p>
+  ${live.length?`<p class="mu" style="margin-bottom:0">Tap Select on several listings to confirm, change price or mark them under offer together.</p>${rows}`:'<p class="mu">You have no active listings yet. Once you list a home, you will see how it is doing here.</p>'}
+  ${gone?`<p class="mu" style="font-size:13px">${gone} sold, rented or closed listing${gone==1?' is':'s are'} not shown.</p>`:''}
+  <div class="bulkbar" id="insbar" style="display:none"><span class="mu" id="insn" style="width:100%"></span>${ab('bkConf',0,'Still available','btn sm')}${ab('bkPrice',0,'Change price','btn sm')}${ab('bkOffer',0,'Mark under offer','btn o sm')}${ab('bkActive',0,'Back to available','btn o sm')}${ab('bkClear',0,'Clear','btn o sm')}</div>`;
+}
+function insBar(){const b=$('insbar');if(!b)return;b.style.display=INSS.size?'flex':'none';$('insn').textContent=INSS.size+(INSS.size==1?' listing selected':' listings selected')}
+ACT.insDays=d=>{INSD=d;insightsM('perf')};
+ACT.insOpen=id=>{closeM();show(id)};
+ACT.insSel=(id,b)=>{if(INSS.has(id)){INSS.delete(id);b.textContent='Select';b.classList.add('o')}else{INSS.add(id);b.textContent='✓ Selected';b.classList.remove('o')}insBar()};
+ACT.bkClear=()=>{INSS.clear();insightsM('perf')};
+async function bkRun(fn,args,done){
+  const ids=[...INSS];if(!ids.length)return;
+  const {data,error}=await sb.rpc(fn,{ids,...args});if(error)return alert(error.message);
+  await loadAll();INSS.clear();await insightsM('perf');toast('✔ '+done(data),0,()=>{});
+}
+ACT.bkConf=()=>bkRun('listing_bulk_confirm',{},n=>n+(n==1?' listing confirmed as still available':' listings confirmed as still available'));
+ACT.bkOffer=()=>bkRun('listing_bulk_status',{p_status:'under_offer'},n=>n+(n==1?' listing marked under offer':' listings marked under offer'));
+ACT.bkActive=()=>bkRun('listing_bulk_status',{p_status:'active'},n=>n+(n==1?' listing is available again':' listings are available again'));
+ACT.bkPrice=()=>{
+  if(!INSS.size)return;
+  openF('Change price',`<p class="mu" style="margin-top:0">Changes the price on ${INSS.size} selected ${INSS.size==1?'listing':'listings'}. Prices are rounded to the nearest ₦1,000, and each change is saved in the price history. People who saved these listings will see the price drop.</p><label class="mu">Change by (percent). Use a minus sign to lower the price.</label><input id="bk_p" type="number" inputmode="decimal" step="0.5" min="-50" max="50" placeholder="For example -5" oninput="bkEx()"><div id="bk_e" class="note" style="display:none"></div>${ab('bkPriceGo',0,'Apply to selected listings','btn w')}`,()=>insightsM('perf'));
+};
+function bkNew(price,p){return Math.max(1000,Math.round(price*(1+p/100)/1000)*1000)}
+function bkEx(){
+  const p=parseFloat($('bk_p').value),e=$('bk_e');
+  if(!p||p<-50||p>50){e.style.display='none';return}
+  const ex=INSR.filter(r=>INSS.has(r.listing_id)).slice(0,4);
+  e.style.display='block';e.innerHTML=ex.map(r=>`<div>${esc(r.title)}: ${N(r.price)} becomes <b>${N(bkNew(Number(r.price),p))}</b></div>`).join('')+(INSS.size>ex.length?`<div class="mu">and ${INSS.size-ex.length} more</div>`:'');
+}
+ACT.bkPriceGo=async()=>{
+  const p=parseFloat($('bk_p').value);if(!p||p<-50||p>50)return alert('Enter a change between -50 and 50 percent');
+  if(!confirm('Change the price on '+INSS.size+' listing'+(INSS.size==1?'':'s')+' by '+p+'%?'))return;
+  await bkRun('listing_bulk_price',{p_pct:p},n=>'Price changed on '+n+(n==1?' listing':' listings'));
+};
+
+/* ---------- market snapshot ---------- */
+async function mktBody(){
+  if(!MKA.length){const r=await sb.rpc('market_areas');if(r.error)return `<p class="mu">${esc(r.error.message)}</p>`;MKA=r.data||[]}
+  const seen=new Set();MKY=L.filter(l=>l.owner_id==me.id&&l.city).map(l=>({city:l.city,area:l.area||''})).filter(a=>{const k=a.city+'|'+a.area;if(seen.has(k))return false;seen.add(k);return true}).slice(0,8);
+  if(!MKQ.city&&MKY.length){MKQ.city=MKY[0].city;MKQ.area=MKY[0].area}
+  const cur=MKQ.city+'|'+MKQ.area,lab=(c,a)=>(a?a+', ':'')+c;
+  return `<p class="mu" style="margin-top:10px">See what homes in an area are asking, how long they take to close and what closed recently, so you can talk to clients with real numbers.</p>
+  ${MKY.length?`<label class="mu">Your areas</label><div class="chips">${MKY.map((a,i)=>ab('mkMine',i,esc(lab(a.city,a.area)),'chip'+(cur==a.city+'|'+a.area?' on':''))).join('')}</div>`:''}
+  <label class="mu">Another area</label><select id="mk_a" onchange="mkOther()"><option value="">Choose an area</option>${MKA.map((a,i)=>opt(i,esc(lab(a.city,a.area))+' ('+a.n+')',-1)).join('')}</select>
+  <div class="row"><div><label class="mu">Looking at</label><select id="mk_m" onchange="mkRun()">${opt('rent','Rent',MKQ.mode)}${opt('buy','Buy',MKQ.mode)}</select></div><div><label class="mu">Property type</label><select id="mk_t" onchange="mkRun()">${opt('','Any type',MKQ.type)}${['Flat','House','Duplex','Land'].map(t=>opt(t,t,MKQ.type)).join('')}</select></div><div><label class="mu">Bedrooms</label><select id="mk_b" onchange="mkRun()">${opt('','Any',MKQ.beds)}${[1,2,3,4,5].map(n=>opt(n,n,MKQ.beds)).join('')}</select></div></div>
+  <div id="mk_out" style="margin-top:12px"></div>`;
+}
+ACT.mkMine=i=>{const a=MKY[i];if(!a)return;MKQ.city=a.city;MKQ.area=a.area;insightsM('mkt')};
+function mkOther(){const i=$('mk_a').value;if(i==='')return;const a=MKA[+i];MKQ.city=a.city;MKQ.area=a.area;insightsM('mkt')}
+async function mkRun(){
+  const o=$('mk_out');if(!o)return;
+  MKQ.mode=$('mk_m').value;MKQ.type=$('mk_t').value;MKQ.beds=$('mk_b').value;
+  if(!MKQ.city){o.innerHTML='<p class="mu">Choose an area to see the market.</p>';return}
+  o.innerHTML='<p class="mu">Loading…</p>';
+  const {data,error}=await sb.rpc('market_snapshot',{p_city:MKQ.city,p_area:MKQ.area||null,p_mode:MKQ.mode,p_type:MKQ.type||null,p_beds:MKQ.beds?+MKQ.beds:null});
+  if(error){o.innerHTML=`<p class="mu">${esc(error.message)}</p>`;return}
+  MKT=data;o.innerHTML=mktHTML(data);
+}
+function mkWhat(){return (MKQ.beds&&MKQ.type!='Land'?MKQ.beds+'-bed ':'')+(MKQ.type?MKQ.type.toLowerCase()+'s':'homes')}
+function mktHTML(d){
+  const a=d.active||{},c=d.closed||{},rent=MKQ.mode=='rent',loc=(MKQ.area?MKQ.area+', ':'')+MKQ.city,u=rent?' a year':'';
+  if(!a.n)return `<div class="note">No active listings match in ${esc(loc)}. Try any property type or any number of bedrooms.</div>`;
+  const span=(a.max-a.min)||1,pos=v=>Math.max(0,Math.min(100,(v-a.min)/span*100));
+  const left=pos(a.p25),wid=Math.max(2,pos(a.p75)-pos(a.p25));
+  const cuts=a.n?Math.round(a.cuts/a.n*100):0,verb=rent?'Rented':'Sold';
+  const deals=(d.deals||[]).map(x=>`<div class="rv"><b>${verb}</b> ${esc((x.beds&&x.type!='Land'?x.beds+'-bed ':'')+x.type)}${x.area?' in '+esc(x.area):''} <span class="mu">${esc(new Date(x.month+'-01T00:00:00').toLocaleDateString('en-NG',{month:'short',year:'numeric'}))}</span><br>${N(x.price)}${u}${x.days>=0?', took '+x.days+(x.days==1?' day':' days'):''}${x.via_escrow?' <span class="vt">✔ Closed through escrow</span>':' <span class="mu">marked by the lister</span>'}</div>`).join('');
+  return `${a.n<5?`<div class="note">This is based on only ${a.n} ${a.n==1?'listing':'listings'}, so treat it as a rough guide.</div>`:''}
+  <div class="mh"><span class="mu">Typical ${rent?'rent':'asking price'} for ${esc(mkWhat())} in ${esc(loc)}</span><b>${nS(a.median)}${u}</b></div>
+  <div class="rng"><i style="left:${left}%;width:${wid}%"></i><b style="left:${pos(a.median)}%"></b></div><div class="rl"><span>${nS(a.min)}</span><span>Most are between ${nS(a.p25)} and ${nS(a.p75)}</span><span>${nS(a.max)}</span></div>
+  <div class="kv"><div><span>Active listings</span><b>${a.n}</b></div><div><span>Average ${rent?'rent':'ask'}</span><b>${nS(a.avg)}${u}</b></div><div><span>Typical time listed so far</span><b>${a.avg_age} ${a.avg_age==1?'day':'days'}</b></div><div><span>With a price cut</span><b>${cuts}%</b></div></div>
+  <h3>Closed in the last 6 months</h3>${c.n?`<div class="kv"><div><span>${rent?'Rented':'Sold'}</span><b>${c.n}</b></div><div><span>Average time to close</span><b>${c.avg_days!=null?c.avg_days+' days':'Not enough data'}</b></div><div><span>Typical closing price</span><b>${nS(c.median_price)}${u}</b></div></div>`:'<p class="mu">No closed deals yet for this search. Closed deals show up when listers mark a home as sold or rented.</p>'}
+  ${deals?`<h3>Recent closed deals</h3><p class="mu" style="margin-top:0">Names and listing details are not shown.</p>${deals}`:''}
+  ${ab('mkCopy',0,'Copy a summary for a client','btn o w')}<p class="mu" style="font-size:12px">Based on listings on Nesta. Asking prices are what sellers want, not always what homes close for.</p>`;
+}
+ACT.mkCopy=async()=>{
+  const d=MKT;if(!d||!d.active||!d.active.n)return;const a=d.active,c=d.closed||{},rent=MKQ.mode=='rent',loc=(MKQ.area?MKQ.area+', ':'')+MKQ.city,u=rent?' a year':'';
+  const t=`${mkWhat().replace(/^./,x=>x.toUpperCase())} for ${rent?'rent':'sale'} in ${loc}: the typical ${rent?'rent':'asking price'} is ${nS(a.median)}${u}, and most are between ${nS(a.p25)} and ${nS(a.p75)}. There are ${a.n} active listings on Nesta.${c.n&&c.avg_days!=null?` Homes that ${rent?'rented':'sold'} in the last 6 months took about ${c.avg_days} days.`:''} Source: Nesta listings, ${new Date().toLocaleDateString('en-NG',{day:'numeric',month:'long',year:'numeric'})}.`;
+  try{await navigator.clipboard.writeText(t);toast('✔ Summary copied. Paste it into WhatsApp.',0,()=>{})}catch(e){prompt('Copy this summary',t)}
+};
+
+async function tenM(){
+  if(!me)return authM();
+  const {data:ts,error}=await sb.from('tenancies').select('*').or(`landlord_id.eq.${me.id},tenant_id.eq.${me.id}`).order('created_at',{ascending:false}).limit(100);
+  if(error)return alert(error.message);
+  const ids=(ts||[]).map(t=>t.id),pids=[...new Set((ts||[]).flatMap(t=>[t.landlord_id,t.tenant_id]))];
+  const [it,pf]=ids.length?await Promise.all([sb.from('rent_items').select('id,tenancy_id,due_date,amount,paid_amount,status').in('tenancy_id',ids).limit(2000),sb.from('profiles').select('id,name').in('id',pids)]):[{data:[]},{data:[]}];
+  const P=Object.fromEntries((pf.data||[]).map(x=>[x.id,x.name])),by={};(it.data||[]).forEach(i=>(by[i.tenancy_id]=by[i.tenancy_id]||[]).push(i));
+  const mine=(ts||[]).filter(t=>t.landlord_id==me.id&&t.status=='active'),mi=mine.flatMap(t=>by[t.id]||[]);
+  const got=mi.reduce((s,i)=>s+Number(i.paid_amount),0),over=mi.filter(i=>['scheduled','partial'].includes(i.status)&&dTo(i.due_date)<0),soon=mi.filter(i=>['scheduled','partial'].includes(i.status)&&dTo(i.due_date)>=0&&dTo(i.due_date)<=30);
+  const sum=a=>a.reduce((s,i)=>s+Number(i.amount)-Number(i.paid_amount),0);
+  const strip=mine.length?`<div class="rstat"><div><b>${N(got)}</b>collected</div><div><b>${N(sum(soon))}</b>due in 30 days</div><div class="${over.length?'bad':''}"><b>${N(sum(over))}</b>overdue</div></div>`:'';
+  const rows=(ts||[]).map(t=>{
+    const its=(by[t.id]||[]).filter(i=>['scheduled','partial','claimed'].includes(i.status)).sort((a,b)=>a.due_date<b.due_date?-1:1),nx=its[0],isL=t.landlord_id==me.id;
+    const line=t.status!='active'?TNST[t.status]:nx?(nx.status=='claimed'?'A payment is waiting to be confirmed':dTo(nx.due_date)<0?'Overdue: '+N(nx.amount-nx.paid_amount):'Next payment '+N(nx.amount-nx.paid_amount)+', '+dayY(nx.due_date)):'All payments are up to date';
+    return `<div class="note"><b>${esc(t.listing_title)}</b><br><span class="mu">${isL?'Tenant: '+esc(P[t.tenant_id]||''):'Landlord: '+esc(t.landlord_name)}</span><br>${esc(line)}<div class="row" style="margin-top:8px">${ab('tnView',t.id,'Open','btn o')}</div></div>`;
+  }).join('');
+  openF('🏠 Tenancies and rent',`${strip}${rows||'<p class="mu">No tenancies yet. When you and a client agree to rent, create the tenancy agreement from your deal room. Once it is signed, every rent payment is tracked here.</p>'}`,null);
+}
+ACT.tenM=()=>tenM();
+async function rentPing(){
+  try{
+    const {data:ts}=await sb.from('tenancies').select('id,landlord_id').eq('status','active').limit(200);
+    if(!ts||!ts.length){RENTN=0;return}
+    const lim=new Date(Date.now()+7*864e5).toISOString().slice(0,10),isL=Object.fromEntries(ts.map(t=>[t.id,t.landlord_id==me.id]));
+    const {data:it}=await sb.from('rent_items').select('tenancy_id,due_date,status').in('tenancy_id',ts.map(t=>t.id)).in('status',['scheduled','partial','claimed']).or(`due_date.lte.${lim},status.eq.claimed`).limit(500);
+    RENTN=(it||[]).filter(i=>isL[i.tenancy_id]?(i.status=='claimed'||dTo(i.due_date)<0):i.status!='claimed').length;
+    if(RENTN&&!RENTSEEN){RENTSEEN=true;toast('🏠 '+RENTN+(RENTN==1?' rent payment needs':' rent payments need')+' your attention',0,tenM)}
+  }catch(e){RENTN=0}
+}
+
 function agrSection(rm,list){
   const isAgent=rm.agent_id==me.id,canCreate=isAgent&&prof?.role=='agent'&&(prof.kyc_level||0)>=2;
   const rows=list.map(a=>`<div class="note"><b>Agency agreement #${a.id}</b> · ${AGST[a.status]||esc(a.status)}<br>${esc(a.deal_type)} · ${N(a.deal_price)} · Commission <b>${N(a.comm_amount)}</b> (${a.comm_type=='percent'?a.comm_value+'%':'fixed fee'})<div class="row" style="margin-top:8px"><button class="btn o" onclick="agrView(${a.id})">${!isAgent&&a.status=='sent'?'Review &amp; sign':'View'}</button></div></div>`).join('');
@@ -1919,7 +2350,8 @@ async function agrCreate(){
 async function agrView(id){
   const {data:a,error}=await sb.from('agency_agreements').select('*').eq('id',id).maybeSingle();
   if(error||!a)return alert(error?.message||'Agreement not found');
-  const [cq,pf]=await Promise.all([sb.from('commissions').select('*').eq('agreement_id',id).maybeSingle(),sb.from('profiles').select('id,name').in('id',[a.agent_id,a.client_id])]);
+  const [cq,pf,rfq]=await Promise.all([sb.from('commissions').select('*').eq('agreement_id',id).maybeSingle(),sb.from('profiles').select('id,name').in('id',[a.agent_id,a.client_id]),sb.from('referrals').select('*').eq('agreement_id',id).maybeSingle()]);
+  RF=rfq.data||null;RFN='';if(RF){const q=await sb.from('profiles').select('name').eq('id',RF.referrer_id).maybeSingle();RFN=q.data?.name||''}
   const c=cq.data,P=Object.fromEntries((pf.data||[]).map(x=>[x.id,x.name])),isA=a.agent_id==me.id,isC=a.client_id==me.id;
   AGC=a;
   const when=d=>new Date(d).toLocaleString('en-NG',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
@@ -1933,7 +2365,7 @@ async function agrView(id){
     else if(c.status=='ring_fenced')act=st+'<p class="mu">The money is held by Nesta and set aside for the agent. It cannot be used for anything else. It is released when the client confirms the deal is complete.</p>'+(isC&&c.escrow_id?`<div class="row"><button class="btn" onclick="escRelease(${c.escrow_id})">✔ Deal complete. Release</button><button class="btn o" onclick="escDispute(${c.escrow_id})">Report a Problem</button></div>`:'');
     else act=st;
   }else act=`<div class="note">${AGST[a.status]||esc(a.status)}</div>`;
-  openF('📝 Agency agreement #'+a.id,`<div class="agt" id="agtext">${esc(a.terms)}</div>${sigs}<p class="mu" style="font-size:12px;margin:0 0 10px">Document fingerprint: ${esc((a.terms_hash||'').slice(0,16))}…</p>${act}<button class="btn o w" style="margin-top:10px" onclick="agrPrint()">🖨 Print or save as PDF</button>`,a.room_id?()=>roomM(a.room_id,'chat'):null);
+  openF('📝 Agency agreement #'+a.id,`<div class="agt" id="agtext">${esc(a.terms)}</div>${sigs}<p class="mu" style="font-size:12px;margin:0 0 10px">Document fingerprint: ${esc((a.terms_hash||'').slice(0,16))}…</p>${act}${isA?refBox(a,c,RF):''}<button class="btn o w" style="margin-top:10px" onclick="agrPrint()">🖨 Print or save as PDF</button>`,a.room_id?()=>roomM(a.room_id,'chat'):null);
 }
 function agrPrint(){
   const a=AGC,w=window.open('','_blank');if(!w)return alert('Allow pop-ups to print.');
