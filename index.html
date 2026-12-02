@@ -261,6 +261,8 @@ details summary{cursor:pointer;padding:6px 0}
 .plan{margin:8px 0 6px 18px;padding:0}.plan li{margin:6px 0;font-size:14px}
 .tl2 .mk.in_escrow{background:var(--ac);color:#fff}.tl2 .rd.in_escrow{color:#8A5A00;font-weight:600}
 .stt{font-size:13px;font-weight:700;letter-spacing:.2px}.stt.act{color:var(--pr)}.stt.off{color:var(--ac)}.stt.gone{color:#B42318}.sep{color:var(--mu);font-weight:400;font-size:15px}.dp .stt{font-size:15px}
+.xfc{border:1px solid var(--br);border-radius:99px;padding:6px 10px;font-size:13px;display:flex;gap:6px;align-items:center;background:var(--bg)}.xfc input{width:auto;margin:0}
+.hxs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}.hx{font-size:11px;border:1px solid var(--br);border-radius:99px;padding:2px 8px;color:var(--tx)}.hx.hot{background:var(--ac);color:#fff;border-color:var(--ac)}
 </style>
 </head>
 <body>
@@ -354,7 +356,7 @@ async function loadAll(){
 /* ---------- list + map ---------- */
 function list(){
   const useTot=$('mvt')?.checked,c=$('city').value,t=$('type').value,mx=+$('max').value||1e15,qq=($('q').value||'').trim().toLowerCase();
-  let r=L.filter(l=>(mode=='all'||l.mode==mode)&&(!c||l.city==c)&&(!t||l.type==t)&&(!qq||[l.title,l.area,l.city,l.description,l.type].join(' ').toLowerCase().includes(qq))&&(useTot&&l.mode=='rent'?(mvCost(l).set&&mvCost(l).total<=mx):l.price<=mx)&&(!vo||l.profiles?.verified)&&(!av||!isGone(l))&&(!dof||l.direct_owner)&&(!escf||l.escrow_ready)&&(!sv||FV.has(l.id)));
+  let r=L.filter(l=>(mode=='all'||l.mode==mode)&&(!c||l.city==c)&&(!t||l.type==t)&&(!qq||[l.title,l.area,l.city,l.description,l.type].join(' ').toLowerCase().includes(qq))&&(useTot&&l.mode=='rent'?(mvCost(l).set&&mvCost(l).total<=mx):l.price<=mx)&&(!vo||l.profiles?.verified)&&(!av||!isGone(l))&&(!dof||l.direct_owner)&&(!escf||l.escrow_ready)&&xfOk(l)&&(!sv||FV.has(l.id)));
   r.forEach(l=>{l._d=near&&l.lat!=null?km(near,[l.lat,l.lng]):null});
   if(near)r.sort((a,b)=>(a._d??1e9)-(b._d??1e9));else r.sort((a,b)=>rankScore(b)-rankScore(a));
   const so=$('sort')?.value;
@@ -369,6 +371,7 @@ function tg(k){
   else if(k=='av')av=!av;
   else if(k=='dof')dof=!dof;
   else if(k=='esc')escf=!escf;
+  else if(k=='sl'){XF.term=XF.term=='short'?'':'short'}
   else if(k=='sv'){if(!me)return authM();sv=!sv}
   else if(k=='nr'){
     if(near){near=null}else{navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{near=[p.coords.latitude,p.coords.longitude];render()},()=>alert('Allow location access to sort by distance.')):alert('Location not supported.');return}
@@ -377,7 +380,7 @@ function tg(k){
 }
 function render(){
   $('tabs').innerHTML=[['all','All'],['buy','Buy'],['rent','Rent'],['flip','Flip deals']].map(([k,v])=>`<button class="tab${mode==k?' on':''}" onclick="mode='${k}';render()">${v}</button>`).join('')
-    +`<button class="tab own${dof?' on':''}" onclick="tg('dof')">🏠 Direct from Owner</button>`+chip('esc','🔒 Escrow Available',escf)+chip('vo','✔ Verified',vo)+chip('av','🟢 Available only',av)+chip('sv','♥ Saved',sv)+chip('nr','📍 Near me',!!near)
+    +`<button class="tab own${dof?' on':''}" onclick="tg('dof')">🏠 Direct from Owner</button>`+chip('esc','🔒 Escrow Available',escf)+chip('vo','✔ Verified',vo)+chip('av','🟢 Available only',av)+chip('sl','🏨 Short-let',XF.term=='short')+chip('sv','♥ Saved',sv)+chip('nr','📍 Near me',!!near)+`<button class="tab${xfN()?' on':''}" data-act="xfM" data-id="0">⚙ More filters${xfN()?' ('+xfN()+')':''}</button>`
     +`<button class="tab${view=='map'?' on':''}" onclick="view=view=='map'?'list':'map';render()">🗺 Map</button><button class="tab" onclick="insM()">🔎 Inspectors</button>`;
   const r=list();
   $('rc').textContent=r.length+(r.length==1?' home':' homes');
@@ -387,7 +390,7 @@ function render(){
 function card(l){
   const m=(l.media||[]).find(x=>x.kind=='image'),sp=isSp(l),MD={buy:'For sale',rent:'For rent',flip:'Flip deal'};
   const specs=[l.beds?`🛏 ${l.beds} bd`:'',l.baths?`🛁 ${l.baths} ba`:'',l.size_sqm?`📐 ${Number(l.size_sqm).toLocaleString()} sqm`:''].filter(Boolean).join(' <i>|</i> ')||esc(l.type);
-  return `<div class="card${sp?' sp':''}${isGone(l)?' gone':''}" onclick="show(${l.id})"><div class="img"${m?` style="background-image:url('${mu(m.path)}')"`:''}>${m?'':'<span class="ph">🏠</span>'}${vb(l)}${sp?'<span class="tag b">SPONSORED</span>':''}${isGone(l)?`<span class="soldb">${ST_LBL(l)}</span>`:l.status=='under_offer'?'<span class="tag b">UNDER OFFER</span>':''}<span class="fv" onclick="event.stopPropagation();fav(${l.id})">${FV.has(l.id)?'♥':'♡'}</span></div><div class="cb"><div class="pr">${N(isGone(l)&&l.sold_price?l.sold_price:l.price)}${l.mode=='rent'?'<small> /yr</small>':''}${stTag(l)}</div>${l.mode=='rent'?mvLine(l):''}<div class="ad">${esc(l.title)}</div><div class="mu">${l.area?esc(l.area)+', ':''}${esc(l.city)}${l._d!=null?' · '+l._d.toFixed(1)+' km':''}</div><div class="spc">${specs}</div>${flagRow(l)}${trRow(l)}<span class="pill ${l.mode}">${MD[l.mode]}${l.mode=='flip'?' 🔥':''}</span>${isGone(l)?'':dropPill(l)}</div></div>`;
+  return `<div class="card${sp?' sp':''}${isGone(l)?' gone':''}" onclick="show(${l.id})"><div class="img"${m?` style="background-image:url('${mu(m.path)}')"`:''}>${m?'':'<span class="ph">🏠</span>'}${vb(l)}${sp?'<span class="tag b">SPONSORED</span>':''}${isGone(l)?`<span class="soldb">${ST_LBL(l)}</span>`:l.status=='under_offer'?'<span class="tag b">UNDER OFFER</span>':''}<span class="fv" onclick="event.stopPropagation();fav(${l.id})">${FV.has(l.id)?'♥':'♡'}</span></div><div class="cb"><div class="pr">${N(isGone(l)&&l.sold_price?l.sold_price:l.price)}${per(l)}${stTag(l)}</div>${l.mode=='rent'&&l.rent_term!='short'?mvLine(l):''}<div class="ad">${esc(l.title)}</div><div class="mu">${l.area?esc(l.area)+', ':''}${esc(l.city)}${l._d!=null?' · '+l._d.toFixed(1)+' km':''}</div><div class="spc">${specs}</div>${homeRow(l)}${flagRow(l)}${trRow(l)}<span class="pill ${l.mode}">${MD[l.mode]}${l.mode=='flip'?' 🔥':''}</span>${isGone(l)?'':dropPill(l)}</div></div>`;
 }
 function drawMap(r){
   const el=$('map');
@@ -468,7 +471,7 @@ function show(id){
   openD(`<div class="dbar"><button style="left:12px" onclick="closeM()">←</button><button style="right:112px" onclick="shareL(${l.id})">⤴</button><button style="right:62px" onclick="fav(${l.id});this.textContent=FV.has(${l.id})?'♥':'♡'">${FV.has(l.id)?'♥':'♡'}</button><button style="right:12px" onclick="closeM()">×</button></div>
   <div class="gw"><div class="gl" onscroll="gc(this,${ms.length})">${slides}</div>${ms.length?`<span class="cnt" id="gcnt">1 / ${ms.length}</span>`:''}<div class="gb"><span${isGone(l)?' style="background:#c53030"':''}>${isGone(l)?ST_LBL(l):MODE[l.mode]}</span>${l.status=='under_offer'?'<span style="background:#B3833B">UNDER OFFER</span>':''}${l.direct_owner?(l.ownership_verified?'<span style="background:#0B5563;border:1px solid #E3C16F">🛡 VERIFIED OWNER</span>':'<span style="background:#0E7490">🏠 DIRECT OWNER</span>'):''}${isSp(l)?'<span>SPONSORED</span>':''}</div></div>
   <div class="dsheet">
-   <div class="dp">${N(l.price)}${l.mode=='rent'?'<span class="mu" style="font-size:16px"> / year</span>':''}${stTag(l)}</div>
+   <div class="dp">${N(l.price)}${l.mode=='rent'?`<span class="mu" style="font-size:16px"> / ${l.rent_term=='short'?'night':'year'}</span>`:''}${stTag(l)}</div>
    ${isGone(l)?`<div class="note" style="background:#fdecec;color:#7a1f1f">🏷 <b>${l.status=='sold'?'Sold':'Rented'}</b> on ${dayY(l.status_at||l.created_at)}${l.sold_price?' for <b>'+N(l.sold_price)+'</b>':''}. This property is no longer available.</div>`:''}
    ${pay&&l.mode=='rent'?pay:''}
    <div class="stats">${stats||`<div><b>${esc(l.type)}</b><span>Type</span></div>`}</div>
@@ -476,7 +479,7 @@ function show(id){
    <div class="mu">📍 ${l.area?esc(l.area)+', ':''}${esc(l.city)} · ${ago}</div>
    <div style="margin-top:10px"><span class="chip">${esc(l.type)}</span>${l.title_doc?`<span class="chip">📄 ${esc(l.title_doc)}</span>`:''}${v>=1?'<span class="chip">✔ Verified lister</span>':''}</div>
    ${dupBox(l)}${qBox(l)}${escFlagNote(l)}${feesBlk(l)}${applyBlk(l)}${l.direct_owner&&l.mode=='rent'&&!(Number(l.agency_fee)>0)?'<div class="note" style="background:#D8F0F4;color:#0E5566">🏠 Direct from owner: <b>no agency fee</b></div>':''}<div class="sec"><h3>About this property</h3><div class="abt" id="abt">${esc(l.description||'No description yet.')}</div>${(l.description||'').length>220?'<a class="mu" style="cursor:pointer;text-decoration:underline" onclick="$(\'abt\').classList.toggle(\'open\');this.remove()">Show more</a>':''}</div>
-   <div class="sec"><h3>Facts &amp; features</h3><div class="facts">${fact('Type',l.type)}${fact('Bedrooms',l.beds)}${fact('Bathrooms',l.baths)}${fact('Size',l.size_sqm?l.size_sqm+' sqm':'')}${fact('Price per sqm',sqmP)}${fact('Title document',l.title_doc)}${fact('Listing',MODE[l.mode])}${fact('State',l.city)}${fact('Address',l.address_line)}${fact('Agency fee',agencyTxt(l))}${fact('Listed by',OWN_SHORT[l.ownership_status]||'')}</div>${(l.features||[]).length?`<div style="margin-top:12px">${l.features.map(f=>`<span class="chip">✓ ${esc(f)}</span>`).join('')}</div>`:''}</div>
+   <div class="sec"><h3>Facts &amp; features</h3><div class="facts">${fact('Type',l.type)}${fact('Style',DWL_LONG[l.dwelling])}${l.mode=='rent'?fact('Let type',l.rent_term=='short'?'Short-let (per night)':'Long-term (per year)'):''}${fact('Electricity',BAND[l.power_band])}${fact('Bedrooms',l.beds)}${fact('Bathrooms',l.baths)}${fact('Size',l.size_sqm?l.size_sqm+' sqm':'')}${fact('Price per sqm',sqmP)}${fact('Title document',l.title_doc)}${fact('Listing',MODE[l.mode])}${fact('State',l.city)}${fact('Address',l.address_line)}${fact('Agency fee',agencyTxt(l))}${fact('Listed by',OWN_SHORT[l.ownership_status]||'')}</div>${(l.features||[]).length?`<div style="margin-top:12px">${l.features.map(f=>`<span class="chip">✓ ${esc(f)}</span>`).join('')}</div>`:''}</div>
    ${flip}
    ${pay&&l.mode=='buy'?pay:''}
    <div class="sec" id="vaultbox"></div>
@@ -504,7 +507,7 @@ function postM(l){
   const ll=prof.role=='landlord',elig=(prof.role=='agent'&&(prof.kyc_level||0)>=2)||(ll&&(prof.kyc_level||0)>=1);
   const OS=ll?[['owner','I am the owner'],['family','Family property. I have the family’s authority to list it'],['developer','Developer or company selling its own units']]:[['mandate','I am an agent. I have the owner’s written authority'],['developer','Developer or company selling its own units']];
   openM(`<h2>${l?'Edit listing':'List a property'}</h2><div class="wz"><i id="wz1"></i><i id="wz2"></i><i id="wz3"></i><i id="wz4"></i></div><p class="mu" id="wzt" style="margin:0 0 8px"></p>
-  <div class="stp" id="st1"><div class="row"><select id="pm" onchange="rfToggle();dkRender()"><option value="buy">For sale</option><option value="rent">For rent (per year)</option><option value="flip">Flip deal</option></select><select id="py">${['Flat','House','Duplex','Land'].map(t=>`<option>${t}</option>`).join('')}</select></div><input id="pt" placeholder="Title e.g. 3-bed flat, Lekki"><input id="pp" type="number" placeholder="Price ₦" oninput="mvPrev()"><div class="row"><input id="pb" type="number" placeholder="Bedrooms"><input id="pba" type="number" placeholder="Bathrooms"></div><input id="psq" type="number" placeholder="Size (sqm)"><div class="row"><select id="pc" onchange="pcCity()">${stOpts()}</select><input id="pa" placeholder="Area / neighbourhood *"></div><input id="pad" maxlength="120" placeholder="Street or estate (optional, shown to buyers)"></div>
+  <div class="stp" id="st1"><div class="row"><select id="pm" onchange="rfToggle();dkRender()"><option value="buy">For sale</option><option value="rent">For rent</option><option value="flip">Flip deal</option></select><select id="py">${['Flat','House','Duplex','Land'].map(t=>`<option>${t}</option>`).join('')}</select></div><select id="pdw"><option value="">Style of home (optional)</option>${Object.keys(DWL_LONG).map(k=>`<option value="${k}">${DWL_LONG[k]}</option>`).join('')}</select><select id="prt" style="display:none" onchange="rfToggle()"><option value="long">Long-term rent (paid per year)</option><option value="short">Short-let (paid per night)</option></select><select id="ppb"><option value="">Electricity band (optional)</option>${Object.keys(BAND).map(k=>`<option value="${k}">${BAND[k]}</option>`).join('')}</select><input id="pt" placeholder="Title e.g. 3-bed flat, Lekki"><input id="pp" type="number" placeholder="Price ₦" oninput="mvPrev()"><div class="row"><input id="pb" type="number" placeholder="Bedrooms"><input id="pba" type="number" placeholder="Bathrooms"></div><input id="psq" type="number" placeholder="Size (sqm)"><div class="row"><select id="pc" onchange="pcCity()">${stOpts()}</select><input id="pa" placeholder="Area / neighbourhood *"></div><input id="pad" maxlength="120" placeholder="Street or estate (optional, shown to buyers)"></div>
   <div class="stp" id="st2" style="display:none"><p class="mu" style="margin-top:0"><b>Tap the map or drag the pin to the exact property.</b> This is required. Listings with an exact pin are shown higher.</p><div id="pmap"></div><button class="btn o w" onclick="geo()">📍 Use my current location</button><p id="pg" class="mu">The pin is not set yet.</p><input id="ptr" maxlength="60" placeholder="Document reference (C of O or survey plan number), optional"><p class="mu" style="font-size:12px;margin:0">Helps Nesta spot the same plot listed twice. It is saved as a one-way code, so nobody can read the number.</p></div>
   <div class="stp" id="st3" style="display:none"><label class="mu"><b>Who is listing this property? *</b></label><select id="pos" onchange="posChg()"><option value="">Choose…</option>${OS.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select>${ll?'<input type="checkbox" id="pown" style="display:none">':''}<label class="ownck" id="pmdw" style="display:none"><input type="checkbox" id="pmd"> I confirm I have the owner’s <b>written authority</b> to list this property and can show it on request.</label>
   <div id="rf" style="display:none"><label class="mu"><b>Move-in fees</b>. Shown to tenants as the Total Move-in Cost. Leave blank for fees you do not charge.</label><div class="row3"><input id="ffa" type="number" placeholder="Agency fee ₦" oninput="mvPrev()"><input id="ffg" type="number" placeholder="Agreement fee ₦" oninput="mvPrev()"><input id="ffc" type="number" placeholder="Caution fee ₦" oninput="mvPrev()"></div><button class="btn o w" onclick="suggestFees()">Use common fees (10% agency + 10% agreement)</button><div class="note" id="mvp"></div></div>
@@ -557,6 +560,9 @@ async function post(){
     b.textContent='Saving…';
     const c=PG||((EDIT&&EDIT.city==city&&EDIT.lat!=null)?[EDIT.lat,EDIT.lng]:(CC[city]||CC.Lagos));
     const row={owner_id:me.id,title,description:$('pd').value.trim().slice(0,1000),city,area:$('pa').value.trim()||null,type:$('py').value,mode:$('pm').value,price,beds:parseInt($('pb').value)||0,baths:parseInt($('pba').value)||0,size_sqm:parseInt($('psq').value)||null,title_doc:$('ptd').value||null,direct_owner:!!$('pown')?.checked,address_line:$('pad').value.trim()||null,pin_exact:!!PG,ownership_status:$('pos').value||null,has_mandate:$('pos').value=='mandate'&&$('pmd').checked,fees_disclosed:$('fdc').checked,agency_fee_pct:($('pm').value=='rent')?null:(($('pown')?.checked||$('pnc').checked)?0:(parseFloat($('pcp').value)||null)),docs_checklist:[...document.querySelectorAll('.dk input:checked')].map(i=>i.value),escrow_ready:!!$('pesc')?.checked,confirmed_at:new Date().toISOString(),inspection_fee:(()=>{const v=parseFloat($('pif').value)||null;if(v&&(v<1000||v>50000))throw new Error('Inspection fee must be between ₦1,000 and ₦50,000');return v})(),agency_fee:fee('ffa'),agreement_fee:fee('ffg'),caution_fee:fee('ffc'),features:[...document.querySelectorAll('.fc input:checked')].map(i=>i.value),lat:c[0],lng:c[1],arv:parseFloat($('pv').value)||null,repair:parseFloat($('pr').value)||null,media};
+    if($('pdw').value)row.dwelling=$('pdw').value;else if(EDIT&&EDIT.dwelling)row.dwelling=null;
+    if($('pm').value=='rent'&&$('prt').value=='short')row.rent_term='short';else if(EDIT&&EDIT.rent_term=='short')row.rent_term='long';
+    if($('ppb').value)row.power_band=$('ppb').value;else if(EDIT&&EDIT.power_band)row.power_band=null;
     const th=await hashRef($('ptr').value);if(th)row.title_ref=th;
     const dc=await sb.rpc('dup_check',{p_city:city,p_type:$('py').value,p_mode:$('pm').value,p_price:price,p_area:$('pa').value.trim()||null,p_lat:c[0],p_lng:c[1],p_pin:true,p_ref:th||(EDIT?EDIT.title_ref:null)||null,p_exclude:EDIT?EDIT.id:null});
     if(!dc.error&&dc.data&&dc.data.length&&!confirm('⚠ A similar property is already listed on Nesta:\n\n'+dc.data.slice(0,3).map(d=>'• '+d.title+' ('+d.reason+')').join('\n')+'\n\nIf you have the owner’s authority you can continue. Buyers will see a “similar property” alert on both listings until Nesta reviews it. Continue?'))throw new Error('Publishing cancelled.');
@@ -1128,7 +1134,39 @@ async function kreview(i,lv,ok){
 
 /* ---------- premium listing page helpers ---------- */
 const TDOCS=['Certificate of Occupancy (C of O)','Deed of Assignment',"Governor's Consent",'Survey plan only','Not sure / other'];
-const FEATS=['Gated estate','24/7 power','Borehole / water','Boys quarters (BQ)','Parking','Security / CCTV','Fenced','Furnished','Serviced','Generator','Solar','Swimming pool','Gym','Elevator'];
+const FEATS=['24/7 power','Prepaid meter','Generator','Solar','Borehole / water','Running water','Gated estate','24-hour security','Security / CCTV','Fenced','Boys quarters (BQ)','Parking','Tarred road','Waste disposal','Pets allowed','Furnished','Serviced','Air conditioning','Fitted kitchen','Wardrobes','Wi-Fi','Swimming pool','Gym','Elevator'];
+/* ===== Nigerian property details (patch 27) ===== */
+const DWL={self_contain:'Self-contain',room_parlour:'Room and parlour',mini_flat:'Mini flat',flat:'Flat',compound:'Compound house',bungalow:'Bungalow',terrace:'Terrace',semi_detached:'Semi-detached',detached:'Detached house',penthouse:'Penthouse'};
+const DWL_LONG={...DWL,compound:'House in a shared compound',flat:'Flat in a block'};
+const BAND={A:'Band A, about 20+ hours of light a day',B:'Band B, about 16+ hours',C:'Band C, about 12+ hours',D:'Band D, about 8+ hours',E:'Band E, about 4+ hours'};
+const per=l=>l.mode=='rent'?(l.rent_term=='short'?'<small> /night</small>':'<small> /yr</small>'):'';
+let XF={dw:'',term:'',bd:0,ft:[]};
+const xfN=()=>(XF.dw?1:0)+(XF.term?1:0)+(+XF.bd?1:0)+XF.ft.length;
+function xfOk(l,f=XF){
+  return (!f.dw||l.dwelling==f.dw)
+    &&(!f.term||(l.mode=='rent'&&(f.term=='short'?l.rent_term=='short':l.rent_term!='short')))
+    &&(!(+f.bd)||(+l.beds||0)>=+f.bd)
+    &&(!(f.ft||[]).length||f.ft.every(x=>(l.features||[]).includes(x)));
+}
+function homeRow(l){
+  const f=l.features||[],t=[];
+  if(l.rent_term=='short')t.push('<span class="hx hot">Short-let</span>');
+  if(l.dwelling&&DWL[l.dwelling])t.push(`<span class="hx">${esc(DWL[l.dwelling])}</span>`);
+  [['Generator','⚡ Generator'],['Borehole / water','💧 Borehole'],['Gated estate','🏘 Gated estate'],['24/7 power','💡 24/7 power'],['Solar','☀ Solar'],['Pets allowed','🐾 Pets ok']].forEach(([k,v])=>{if(f.includes(k)&&t.length<4)t.push(`<span class="hx">${v}</span>`)});
+  return t.length?`<div class="hxs">${t.join('')}</div>`:'';
+}
+function xfM(){
+  openM(`<h2>More filters</h2>
+  <label class="mu">Style of home</label><select id="xf_dw"><option value="">Any style</option>${Object.keys(DWL_LONG).map(k=>opt(k,DWL_LONG[k],XF.dw)).join('')}</select>
+  <label class="mu">How it is let</label><select id="xf_t">${opt('','Any',XF.term)}${opt('long','Long-term rent (paid per year)',XF.term)}${opt('short','Short-let (paid per night)',XF.term)}</select>
+  <label class="mu">Bedrooms</label><select id="xf_b">${opt(0,'Any',XF.bd)}${[1,2,3,4,5].map(n=>opt(n,n+' or more',XF.bd)).join('')}</select>
+  <label class="mu">Must have</label><div class="chips">${FEATS.map(f=>`<label class="xfc"><input type="checkbox" value="${esc(f)}"${XF.ft.includes(f)?' checked':''}> ${esc(f)}</label>`).join('')}</div>
+  <div class="row" style="margin-top:12px">${ab('xfApply',0,'Show homes')}${ab('xfClear',0,'Clear','btn o')}</div>`);
+}
+ACT.xfM=()=>xfM();
+ACT.xfApply=()=>{XF={dw:$('xf_dw').value,term:$('xf_t').value,bd:+$('xf_b').value||0,ft:[...document.querySelectorAll('.xfc input:checked')].map(i=>i.value)};closeM();render()};
+ACT.xfClear=()=>{XF={dw:'',term:'',bd:0,ft:[]};closeM();render()};
+
 function kmaps(){if(pmap){pmap.remove();pmap=null}if(dmap){dmap.remove();dmap=null}}
 function openD(html,cta){
   kmaps();curTh=null;FB=null;
@@ -1168,6 +1206,7 @@ function fillForm(l){
   $('pv').value=l.arv||'';$('pr').value=l.repair||'';$('pd').value=l.description||'';
   document.querySelectorAll('.fc input').forEach(i=>i.checked=(l.features||[]).includes(i.value));
   if($('pown'))$('pown').checked=!!l.direct_owner;
+  $('pdw').value=l.dwelling||'';$('prt').value=l.rent_term||'long';$('ppb').value=l.power_band||'';
   fillNew(l);renderEM();rfToggle();
 }
 function renderEM(){
@@ -1227,7 +1266,7 @@ const feeItems=l=>[['Agency fee',l.agency_fee],['Agreement fee',l.agreement_fee]
 const dealOK=l=>!isGone(l)&&l.escrow_ready&&['agent','landlord'].includes(l.profiles?.role)&&lvl(l.profiles)>=2&&!(me&&l.owner_id==me.id);
 const escOK=l=>l.mode=='rent'&&!isGone(l)&&l.escrow_ready&&feeItems(l).length>0&&((l.profiles?.role=='agent'&&lvl(l.profiles)>=2)||(l.direct_owner&&lvl(l.profiles)>=1))&&!(me&&l.owner_id==me.id);
 function feesBlk(l){
-  if(l.mode!='rent')return '';
+  if(l.mode!='rent'||l.rent_term=='short')return '';
   const m=mvCost(l),row=(a,b,sub)=>`<div class="mvr"><span>${a}${sub?`<small>${sub}</small>`:''}</span><b>${b}</b></div>`;
   if(!m.set)return `<div class="sec"><h3>Total move-in cost</h3><div class="note" style="margin:0"><b>The lister has not listed the fees.</b><br>Rent (1 year): ${N(m.rent)}. Ask for agency, agreement and caution fees in writing before you pay anything, and report hidden charges.</div></div>`;
   return `<div class="sec"><h3>Total move-in cost</h3><div class="mvb">${row('Rent (1 year)',N(m.rent))}${m.a?row('Agency fee',N(m.a)):''}${m.g?row('Agreement fee',N(m.g)):''}${m.c?row('Caution fee',N(m.c),'Ask the lister if this is refundable'):''}<div class="mvt"><span>Total to pay initially</span><b>${N(m.total)}</b></div></div>${escOK(l)?`<div class="note">🔒 The ${N(m.fees)} in fees can be paid securely through ${ESC_NAME}. Your money is protected until you confirm.</div>`:''}<p class="mu" style="font-size:12px;margin:8px 0 0">Fees are set by the lister. Charged something not listed here? Use Report.</p></div>`;
@@ -1351,13 +1390,14 @@ function mvCost(l){
   return {rent,a,g,c,fees:a+g+c,total:rent+a+g+c,set:(a+g+c)>0||!!l.fees_disclosed};
 }
 function mvLine(l){const m=mvCost(l);return m.set?`<div class="mv">Total move-in <b>${N(m.total)}</b> <span class="mu">rent + fees</span></div>`:'<div class="mv mu">Fees not listed</div>'}
-const fee=id=>$('pm').value=='rent'?(parseFloat($(id).value)||null):null;
+const fee=id=>($('pm').value=='rent'&&$('prt').value!='short')?(parseFloat($(id).value)||null):null;
 function rfToggle(){
   const m=$('pm').value,r=m=='rent',ow=!!$('pown')?.checked;
-  $('rf').style.display=r?'':'none';
+  const sh=r&&$('prt').value=='short';$('prt').style.display=r?'':'none';
+  $('rf').style.display=(r&&!sh)?'':'none';
   if($('sf'))$('sf').style.display=(!r&&!ow)?'':'none';
   if($('flipf'))$('flipf').style.display=m=='flip'?'':'none';
-  $('pp').placeholder=r?'Annual rent ₦':'Price ₦';
+  $('pp').placeholder=sh?'Price per night ₦':r?'Annual rent ₦':'Price ₦';
   $('ffa').style.display=ow?'none':'';if(ow)$('ffa').value='';
   mvPrev();
 }
@@ -1613,7 +1653,7 @@ async function leadsM(){
 /* ---------- saved searches ---------- */
 let SS=[],SSN=0;
 const MODEL={all:'All',buy:'Buy',rent:'Rent',flip:'Flip deals'};
-function curFilters(){return {mode,city:$('city').value,type:$('type').value,max:$('max').value||'',q:($('q').value||'').trim().slice(0,60),vo,av,dof,mvt:!!$('mvt')?.checked,sort:$('sort')?.value||''}}
+function curFilters(){return {mode,city:$('city').value,type:$('type').value,max:$('max').value||'',q:($('q').value||'').trim().slice(0,60),vo,av,dof,mvt:!!$('mvt')?.checked,sort:$('sort')?.value||'',dw:XF.dw,term:XF.term,bd:XF.bd,ft:[...XF.ft]}}
 function fSummary(f){
   const p=[];
   if(f.mode&&f.mode!='all')p.push(MODEL[f.mode]||f.mode);
@@ -1624,6 +1664,10 @@ function fSummary(f){
   if(f.dof)p.push('Direct from Owner');
   if(f.vo)p.push('Verified');
   if(f.av)p.push('Available only');
+  if(f.term)p.push(f.term=='short'?'Short-let':'Long-term rent');
+  if(f.dw&&DWL[f.dw])p.push(DWL[f.dw]);
+  if(+f.bd)p.push(f.bd+'+ bedrooms');
+  if((f.ft||[]).length)p.push(f.ft.join(', '));
   return p.join(' · ')||'All homes';
 }
 function matchF(f,l){
@@ -1631,7 +1675,7 @@ function matchF(f,l){
   return (!f.mode||f.mode=='all'||l.mode==f.mode)&&(!f.city||l.city==f.city)&&(!f.type||l.type==f.type)
     &&(!qq||[l.title,l.area,l.city,l.description,l.type].join(' ').toLowerCase().includes(qq))
     &&(tot?(mvCost(l).set&&mvCost(l).total<=mx):l.price<=mx)
-    &&(!f.vo||l.profiles?.verified)&&(!f.av||!isGone(l))&&(!f.dof||l.direct_owner);
+    &&(!f.vo||l.profiles?.verified)&&(!f.av||!isGone(l))&&(!f.dof||l.direct_owner)&&xfOk(l,f);
 }
 const ssNew=s=>L.filter(l=>matchF(s.filters,l)&&!isGone(l)&&l.owner_id!=me?.id&&new Date(l.created_at)>new Date(s.last_seen_at)).length;
 function ssBadge(){const b=$('ssn');if(b){b.textContent=SSN>9?'9+':(SSN||'');b.style.display=SSN?'inline-block':'none'}}
@@ -1667,6 +1711,7 @@ function ssApply(f){
   $('city').value=f.city||'';$('type').value=f.type||'';$('max').value=f.max||'';$('q').value=f.q||'';
   if($('mvt'))$('mvt').checked=!!f.mvt;
   if($('sort'))$('sort').value=f.sort||'';
+  XF={dw:f.dw||'',term:f.term||'',bd:+f.bd||0,ft:[...(f.ft||[])]};
   render();
 }
 async function ssRun(id){
@@ -2348,7 +2393,7 @@ const INCB={'under_100k':'Under ₦100,000','100k_250k':'₦100,000 to ₦250,00
 const APST={submitted:'Waiting for the owner',more_info:'The owner needs more from you',approved:'Approved',declined:'Not successful',withdrawn:'Withdrawn'};
 const DK={id:'ID',income:'Proof of income',reference:'Reference letter',other:'Other document'};
 function applyBlk(l){
-  if(l.mode!='rent'||l.status!='active'||(me&&l.owner_id==me.id))return '';
+  if(l.mode!='rent'||l.rent_term=='short'||l.status!='active'||(me&&l.owner_id==me.id))return '';
   return `<div class="note"><b>Ready to rent this home?</b><br>Send the owner a rental application with your details and documents. Only the owner or agent of this home can see it.<div class="row" style="margin-top:8px">${ab('appNew',l.id,'📝 Apply to rent','btn')}</div></div>`;
 }
 ACT.appNew=id=>{if(!me)return authM();appForm(id)};
