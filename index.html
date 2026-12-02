@@ -279,7 +279,7 @@ details summary{cursor:pointer;padding:6px 0}
 <label class="mvc"><input type="checkbox" id="mvt" onchange="render()"> For rentals, my budget is the <b>total move-in cost</b> (rent + fees). Shows only listings with fees listed.</label>
 <div class="tabs" id="tabs"></div>
 <div class="ssbar"><button class="btn o" onclick="ssSaveM()">💾 Save this search</button><button class="btn o" onclick="searchesM()">🔔 My searches<span class="bdg" id="ssn"></span></button></div>
-<div class="join"><button class="btn o" onclick="joinAgent()">Join as Agent · List Property</button> <button class="btn o own" onclick="joinOwner()">🏠 I'm an owner</button></div>
+<div class="join"><button class="btn" onclick="agentsM()">🔎 Find an agent</button> <button class="btn o" onclick="joinAgent()">Join as Agent · List Property</button> <button class="btn o own" onclick="joinOwner()">🏠 I'm an owner</button></div>
 </section>
 <div class="sh"><h2>Homes for you <span class="vl">Verified Listings</span></h2><span style="display:flex;gap:8px;align-items:center"><span class="mu" id="rc"></span><select id="sort" onchange="render()" style="width:auto;margin:0;padding:6px 8px;font-size:13px"><option value="">Recommended</option><option value="mv">Lowest move-in cost</option><option value="plh">Price: low to high</option><option value="phl">Price: high to low</option><option value="new">Newest</option></select></span></div>
 <div id="map"></div>
@@ -889,7 +889,7 @@ async function saveSet(){
   if($('sa')){upd.agency=$('sa').value.trim().slice(0,80)||null;upd.bio=$('sbio').value.trim().slice(0,400)||null}
   const {error}=await sb.from('profiles').update(upd).eq('id',me.id);
   if(error)return err(error.message);
-  if($('ssp')){const r3=await sb.rpc('set_agent_profile',{p_specialties:$('ssp').value.split(',').map(x=>x.trim()).filter(Boolean),p_show_deals:$('ssd').checked});if(r3.error)return err(r3.error.message)}
+  if($('ssp')){const r3=await sb.rpc('set_agent_profile',{p_specialties:$('ssp').value.split(',').map(x=>x.trim()).filter(Boolean),p_show_deals:$('ssd').checked});if(r3.error)return err(r3.error.message);if($('ssl'))await sb.rpc('set_directory_listing',{p:$('ssl').checked})}
   if($('swa')){const wa=$('swa').value.replace(/[^\d+]/g,'');const r2=wa?await sb.from('agent_contacts').upsert({user_id:me.id,whatsapp:wa}):await sb.from('agent_contacts').delete().eq('user_id',me.id);if(r2.error)return err(r2.error.message)}
   await setUser(me);await loadAll();settingsM();good('Saved ✔');
 }
@@ -2135,7 +2135,7 @@ const SPEC=['Lekki rentals','Ibeju-Lekki land','Diaspora sales','Abuja rentals',
 let RF=null,RFN='',REFSEL=null,REFRES=[],REFN=0,REFT=null;
 function specBox(){
   if(!['agent','landlord'].includes(prof?.role))return '';
-  return `<label class="mu">Specialties (up to 6, separated by commas)</label><input id="ssp" maxlength="200" value="${esc((prof?.specialties||[]).join(', '))}" placeholder="For example: Lekki rentals, Diaspora sales"><div class="chips">${SPEC.map((s,i)=>`<button type="button" class="chip" data-act="specAdd" data-id="${i}">${esc(s)}</button>`).join('')}</div><label class="mu" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="ssd" style="width:auto;margin:3px 0 0" ${prof?.show_deals!==false?'checked':''}> Show my completed deals on my public profile. Only the deal type, property type, area and month appear. No names and no prices.</label>`;
+  return `<label class="mu">Specialties (up to 6, separated by commas)</label><input id="ssp" maxlength="200" value="${esc((prof?.specialties||[]).join(', '))}" placeholder="For example: Lekki rentals, Diaspora sales"><div class="chips">${SPEC.map((s,i)=>`<button type="button" class="chip" data-act="specAdd" data-id="${i}">${esc(s)}</button>`).join('')}</div>${prof?.role=='agent'?`<label class="mu" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="ssl" style="width:auto;margin:3px 0 0" ${prof?.in_directory!==false?'checked':''}> Show me in Find an agent on the home page.</label>`:''}<label class="mu" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="ssd" style="width:auto;margin:3px 0 0" ${prof?.show_deals!==false?'checked':''}> Show my completed deals on my public profile. Only the deal type, property type, area and month appear. No names and no prices.</label>`;
 }
 ACT.specAdd=i=>{const e=$('ssp');if(!e)return;const cur=e.value.split(',').map(x=>x.trim()).filter(Boolean);if(cur.length>=6||cur.some(x=>x.toLowerCase()==SPEC[i].toLowerCase()))return;cur.push(SPEC[i]);e.value=cur.join(', ')};
 function specHTML(p){
@@ -2456,6 +2456,42 @@ function escPlan(t,isT,isL){
   const fee=t.status=='sent'?'Released to the agent when you confirm you have viewed the home and sign this agreement.':t.viewed_at?'Released to the agent when you viewed the home and signed.':'Released to the agent when the tenant has viewed the home and signed.';
   const cau=Number(t.deposit_amount)>0?`<li><b>Caution deposit.</b> Held in escrow until the tenant confirms the move-in inspection, or 7 days after the start date if no problem is reported. ${t.moved_in_at?'<span class="ok">Move-in confirmed.</span>':t.move_in_issue?'<span class="er">A problem was reported.</span>':''}</li>`:'';
   return `<div class="note"><b>Payments are protected by Nesta Escrow</b><ol class="plan"><li><b>Agency fee.</b> ${fee}</li>${cau}<li><b>Rent.</b> Each payment is paid in before it is due, held, and released to the landlord on its due date unless the tenant reports a problem.</li></ol><span class="mu" style="font-size:12px">Escrow is optional and was chosen by both of you in this agreement. In test mode no real money moves.</span></div>`;
+}
+
+/* ===== Find an agent (patch 26) ===== */
+let DIRR=[],DIRT0=null,DIRSEQ=0;
+ACT.dirOpen=i=>{const a=DIRR[i];if(a)profileM(a.id)};
+ACT.agM=()=>agentsM();
+function agentsM(){
+  openF('🔎 Find an agent',`<p class="mu" style="margin-top:0">Every agent here has passed an ID check. Search by name, agency, area or speciality, for example Lekki or land.</p>
+  <input id="dr_q" placeholder="Search by name, area or speciality" oninput="dirGo(true)" autocomplete="off">
+  <div class="row"><div><select id="dr_l" onchange="dirGo()">${opt(1,'Any verified agent',1)}${opt(2,'Gold ★ only',1)}</select></div><div><select id="dr_s" onchange="dirGo()">${opt('best','Best match','best')}${opt('listings','Most listings','best')}${opt('rated','Top rated','best')}${opt('deals','Most completed deals','best')}</select></div></div>
+  <label class="mu" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="dr_c" style="width:auto" onchange="dirGo()"> Has a licence checked by Nesta</label>
+  <div id="dr_o"><p class="mu">Loading…</p></div>`,null);
+  dirGo();
+}
+function dirGo(deb){clearTimeout(DIRT0);DIRT0=setTimeout(dirRun,deb?300:0)}
+async function dirRun(){
+  const o=$('dr_o');if(!o)return;const my=++DIRSEQ,q=($('dr_q').value||'').trim();
+  const {data,error}=await sb.rpc('agent_directory',{p_q:q||null,p_level:+$('dr_l').value||1});
+  if(my!=DIRSEQ||!$('dr_o'))return;
+  if(error){o.innerHTML=`<p class="mu">${esc(error.message)}</p>`;return}
+  let rows=data||[];const ids=rows.map(r=>r.id);
+  const tr=ids.length?await sb.rpc('agent_trust',{uids:ids}):{data:[]};
+  if(my!=DIRSEQ||!$('dr_o'))return;
+  const T=Object.fromEntries((tr.data||[]).map(x=>[x.user_id,x]));
+  rows=rows.map(r=>({...r,t:T[r.id]||null}));
+  if($('dr_c').checked)rows=rows.filter(r=>r.licensed);
+  const sc=r=>(r.kyc_level>=2?100:0)+(r.licensed?15:0)+Math.min(r.t?.deals||0,20)*3+Math.min(r.t?.rating_n||0,20)*2+(Number(r.t?.avg_rating)||0)*5+Math.min(r.n_listings,20)+(r.t?.score||0)*.5;
+  const rt=r=>(Number(r.t?.avg_rating)||0)*Math.min(r.t?.rating_n||0,5);
+  const by={best:(a,b)=>sc(b)-sc(a),listings:(a,b)=>b.n_listings-a.n_listings,rated:(a,b)=>rt(b)-rt(a),deals:(a,b)=>(b.t?.deals||0)-(a.t?.deals||0)}[$('dr_s').value];
+  rows.sort(by);DIRR=rows;
+  o.innerHTML=rows.length?rows.map(dirCard).join(''):'<p class="mu">No agents match. Try a different area, or clear the filters.</p>';
+}
+function dirCard(a,i){
+  const t=a.t,badges=[a.kyc_level>=2?'<span style="color:var(--ac);font-weight:600">★ Nesta Verified</span>':'<span class="ok">✔ ID verified</span>',a.licensed?'<span class="ok">🛡 Licence checked</span>':''].filter(Boolean).join(' &nbsp; ');
+  const stats=[t&&t.rating_n?'★ '+Number(t.avg_rating).toFixed(1)+' ('+t.rating_n+')':'',t&&t.deals?t.deals+' completed '+(t.deals==1?'deal':'deals'):'',a.n_listings+' active '+(a.n_listings==1?'listing':'listings'),t&&t.score?'Trust '+t.score:''].filter(Boolean);
+  return `<div class="note"><b>${esc(a.name)}</b>${a.agency?`<div class="mu">${esc(a.agency)}</div>`:''}<div style="margin:4px 0">${badges}</div><div style="font-size:13px">${stats.map(x=>esc(x)).join(', ')}</div>${(a.top_areas||[]).length?`<div class="mu" style="font-size:13px">Works in ${esc(a.top_areas.join('; '))}</div>`:''}${(a.specialties||[]).length?`<div class="chips" style="margin-top:6px">${a.specialties.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>`:''}${a.bio?`<p class="mu" style="margin:6px 0 0">${esc(a.bio)}</p>`:''}<div class="row" style="margin-top:8px">${ab('dirOpen',i,'View profile','btn o')}</div></div>`;
 }
 
 async function tenM(){
