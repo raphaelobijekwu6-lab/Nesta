@@ -263,6 +263,11 @@ details summary{cursor:pointer;padding:6px 0}
 .stt{font-size:13px;font-weight:700;letter-spacing:.2px}.stt.act{color:var(--pr)}.stt.off{color:var(--ac)}.stt.gone{color:#B42318}.sep{color:var(--mu);font-weight:400;font-size:15px}.dp .stt{font-size:15px}
 .xfc{border:1px solid var(--br);border-radius:99px;padding:6px 10px;font-size:13px;display:flex;gap:6px;align-items:center;background:var(--bg)}.xfc input{width:auto;margin:0}
 .hxs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}.hx{font-size:11px;border:1px solid var(--br);border-radius:99px;padding:2px 8px;color:var(--tx)}.hx.hot{background:var(--ac);color:#fff;border-color:var(--ac)}
+.hh{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--br)}.hi{flex:none;width:72px;height:72px;border-radius:10px;background:var(--br) center/cover}.hb{flex:1;min-width:0}
+.hv{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.hv button{border:1px solid var(--br);background:var(--bg);color:var(--tx);border-radius:99px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}.hv button.on{background:var(--pr);color:var(--on);border-color:var(--pr)}
+.hn{font-size:13px}.hn div{margin:2px 0}
+.cmpw{overflow-x:auto;margin:8px 0}.cmp{border-collapse:collapse;font-size:13px;min-width:100%}.cmp th,.cmp td{border:1px solid var(--br);padding:6px 8px;text-align:left;vertical-align:top;min-width:110px}.cmp th{background:var(--card);font-weight:600}.cmp td.y{color:var(--pr);font-weight:700}.cmp td.n{color:var(--mu)}
+.tc2{background:var(--ac);color:#fff;border-radius:99px;padding:1px 8px;font-size:12px;margin-left:4px}
 </style>
 </head>
 <body>
@@ -336,7 +341,7 @@ async function setUser(u){
   }
   $('acb').textContent=prof?'👤 '+prof.name.split(' ')[0]:'Sign in';
   $('msgb').style.display=me?'inline-block':'none';
-  if(me){await loadChat();startRT();escCheck();leadPing();vaultPing();ssLoad();rentPing();refPing();appPing()}else{RENTN=0;RENTSEEN=false;REFN=0;REFSEEN2=false;APPN=0;APPSEEN=false;SS=[];SSN=0;ssBadge();stopRT();TH=[];MG=[];RD={};updBadge()}
+  if(me){await loadChat();startRT();escCheck();leadPing();vaultPing();ssLoad();rentPing();refPing();appPing();huntPing();huntBoot()}else{RENTN=0;RENTSEEN=false;REFN=0;REFSEEN2=false;APPN=0;APPSEEN=false;HUNTN=0;HUNTSEEN=false;HUNTS=[];SS=[];SSN=0;ssBadge();stopRT();TH=[];MG=[];RD={};updBadge()}
   render();
 }
 async function loadAll(){
@@ -349,6 +354,7 @@ async function loadAll(){
   if(a.error){$('grid').innerHTML='<div class="empty">Could not load listings: '+esc(a.error.message)+'</div>';return}
   L=a.data||[];PM={};(b.data||[]).forEach(p=>PM[p.listing_id]=new Date(p.until).getTime());INS=c.data||[];RT={};(d.data||[]).forEach(r=>{(RT[r.inspector_id]=RT[r.inspector_id]||[]).push(r)});RTL={};(d2.data||[]).forEach(r=>{(RTL[r.inspector_id]=RTL[r.inspector_id]||[]).push(r)});render();
   const q=new URLSearchParams(location.search).get('l');if(q&&!window._dl){window._dl=1;show(+q)}
+  if(!window._hb){window._hb=1;huntCapture();if(!me&&sessionStorage.getItem('hunt_code'))setTimeout(()=>{if(!me)huntBoot()},1500)}
   const pp=new URLSearchParams(location.search).get('p');if(pp&&!window._dp){window._dp=1;profileM(pp)}
   ssLoad();loadTrust();
 }
@@ -435,7 +441,7 @@ function openR(h){
 }
 function accM(){
   const v=prof?.verified;
-  openR(`<h2>${esc(prof?.name)}</h2><p class="mu">${ROLE[prof?.role]||''} ${v?'<b class="ok">✔ Verified</b>':''}</p><button class="btn w" onclick="inbox()">💬 Messages</button><button class="btn o w" onclick="profileM('${me.id}')">👤 My profile &amp; tools${(LEADN+VAULTN+APPN)?` (${LEADN+VAULTN+APPN} new)`:''}</button><button class="btn o w" onclick="payM()">💼 ${['agent','inspector'].includes(prof?.role)?'Escrow Payments':'Secure payments'}</button><button class="btn o w" onclick="inspM()">📅 My inspections</button>${['buyer','inspector'].includes(prof?.role)?'<button class="btn o w" data-act="appsM" data-id="0">📝 My applications</button>':''}<button class="btn o w" data-act="tenM" data-id="0">🏠 Tenancies &amp; rent${RENTN?` (${RENTN})`:''}</button>${prof?.role=='agent'?'<button class="btn o w" onclick="credM()">📜 Licences &amp; credentials</button>':''}${prof?.role=='agent'?`<button class="btn o w" data-act="refM" data-id="0">🤝 Co-agent referrals${REFN?` (${REFN})`:''}</button>`:''}${prof?.role=='inspector'?'<button class="btn o w" onclick="myReqs()">🛠 Inspection jobs</button>':''}${prof?.role!='buyer'&&!(prof?.kyc_level>=1)?'<button class="btn w" onclick="kycM()">🪪 Get verified</button>':''}<button class="btn o w" onclick="settingsM()">⚙️ Settings</button><button class="btn o w" onclick="careM()">🛟 Customer care</button>${isAdm?'<button class="btn w" onclick="adminM()">🛠 Admin</button>':''}<button class="btn o w" onclick="out()">Sign out</button><p class="mu" style="font-size:11px;text-align:center;margin:12px 0 0">Nesta build 28 Nov 2026</p>`);
+  openR(`<h2>${esc(prof?.name)}</h2><p class="mu">${ROLE[prof?.role]||''} ${v?'<b class="ok">✔ Verified</b>':''}</p><button class="btn w" onclick="inbox()">💬 Messages</button><button class="btn o w" onclick="profileM('${me.id}')">👤 My profile &amp; tools${(LEADN+VAULTN+APPN)?` (${LEADN+VAULTN+APPN} new)`:''}</button><button class="btn o w" onclick="payM()">💼 ${['agent','inspector'].includes(prof?.role)?'Escrow Payments':'Secure payments'}</button><button class="btn o w" onclick="inspM()">📅 My inspections</button>${['buyer','inspector'].includes(prof?.role)?'<button class="btn o w" data-act="appsM" data-id="0">📝 My applications</button>':''}${['buyer','inspector'].includes(prof?.role)?`<button class="btn o w" data-act="huntsM" data-id="0">👥 House hunts${HUNTN?` (${HUNTN} new)`:''}</button>`:''}<button class="btn o w" data-act="tenM" data-id="0">🏠 Tenancies &amp; rent${RENTN?` (${RENTN})`:''}</button>${prof?.role=='agent'?'<button class="btn o w" onclick="credM()">📜 Licences &amp; credentials</button>':''}${prof?.role=='agent'?`<button class="btn o w" data-act="refM" data-id="0">🤝 Co-agent referrals${REFN?` (${REFN})`:''}</button>`:''}${prof?.role=='inspector'?'<button class="btn o w" onclick="myReqs()">🛠 Inspection jobs</button>':''}${prof?.role!='buyer'&&!(prof?.kyc_level>=1)?'<button class="btn w" onclick="kycM()">🪪 Get verified</button>':''}<button class="btn o w" onclick="settingsM()">⚙️ Settings</button><button class="btn o w" onclick="careM()">🛟 Customer care</button>${isAdm?'<button class="btn w" onclick="adminM()">🛠 Admin</button>':''}<button class="btn o w" onclick="out()">Sign out</button><p class="mu" style="font-size:11px;text-align:center;margin:12px 0 0">Nesta build 28 Nov 2026</p>`);
 }
 async function out(){await sb.auth.signOut();closeM()}
 function verM(){
@@ -478,7 +484,7 @@ function show(id){
    <div><b>${esc(l.title)}</b></div>
    <div class="mu">📍 ${l.area?esc(l.area)+', ':''}${esc(l.city)} · ${ago}</div>
    <div style="margin-top:10px"><span class="chip">${esc(l.type)}</span>${l.title_doc?`<span class="chip">📄 ${esc(l.title_doc)}</span>`:''}${v>=1?'<span class="chip">✔ Verified lister</span>':''}</div>
-   ${dupBox(l)}${qBox(l)}${escFlagNote(l)}${feesBlk(l)}${applyBlk(l)}${l.direct_owner&&l.mode=='rent'&&!(Number(l.agency_fee)>0)?'<div class="note" style="background:#D8F0F4;color:#0E5566">🏠 Direct from owner: <b>no agency fee</b></div>':''}<div class="sec"><h3>About this property</h3><div class="abt" id="abt">${esc(l.description||'No description yet.')}</div>${(l.description||'').length>220?'<a class="mu" style="cursor:pointer;text-decoration:underline" onclick="$(\'abt\').classList.toggle(\'open\');this.remove()">Show more</a>':''}</div>
+   ${dupBox(l)}${qBox(l)}${escFlagNote(l)}${feesBlk(l)}${applyBlk(l)}${huntBlk(l)}${l.direct_owner&&l.mode=='rent'&&!(Number(l.agency_fee)>0)?'<div class="note" style="background:#D8F0F4;color:#0E5566">🏠 Direct from owner: <b>no agency fee</b></div>':''}<div class="sec"><h3>About this property</h3><div class="abt" id="abt">${esc(l.description||'No description yet.')}</div>${(l.description||'').length>220?'<a class="mu" style="cursor:pointer;text-decoration:underline" onclick="$(\'abt\').classList.toggle(\'open\');this.remove()">Show more</a>':''}</div>
    <div class="sec"><h3>Facts &amp; features</h3><div class="facts">${fact('Type',l.type)}${fact('Style',DWL_LONG[l.dwelling])}${l.mode=='rent'?fact('Let type',l.rent_term=='short'?'Short-let (per night)':'Long-term (per year)'):''}${fact('Electricity',BAND[l.power_band])}${fact('Bedrooms',l.beds)}${fact('Bathrooms',l.baths)}${fact('Size',l.size_sqm?l.size_sqm+' sqm':'')}${fact('Price per sqm',sqmP)}${fact('Title document',l.title_doc)}${fact('Listing',MODE[l.mode])}${fact('State',l.city)}${fact('Address',l.address_line)}${fact('Agency fee',agencyTxt(l))}${fact('Listed by',OWN_SHORT[l.ownership_status]||'')}</div>${(l.features||[]).length?`<div style="margin-top:12px">${l.features.map(f=>`<span class="chip">✓ ${esc(f)}</span>`).join('')}</div>`:''}</div>
    ${flip}
    ${pay&&l.mode=='buy'?pay:''}
@@ -2282,13 +2288,14 @@ async function insPerf(){
   const {data,error}=await sb.rpc('listing_performance',{p_days:INSD});
   if(error)return `<p class="mu">${esc(error.message)}</p>`;
   INSR=data||[];
+  const hq=await sb.rpc('hunt_interest');HI=Object.fromEntries((hq.data||[]).map(x=>[x.listing_id,x]));
   const live=INSR.filter(r=>['active','under_offer'].includes(r.status)).sort((a,b)=>b.views-a.views||b.enquiries-a.enquiries),gone=INSR.length-live.length;
   const T=k=>live.reduce((s,r)=>s+Number(r[k]),0);
   INSS=new Set([...INSS].filter(id=>live.some(r=>r.listing_id==id)));
   const days=[7,30,90].map(d=>ab('insDays',d,'Last '+d+' days','btn sm'+(INSD==d?'':' o'))).join('');
   const rows=live.map(r=>{
     const tr=pc(r.views,r.views_prev),tip=insTip(r),sel=INSS.has(r.listing_id),loc=(r.area?r.area+', ':'')+r.city;
-    return `<div class="pf"><div class="t"><div><b>${esc(r.title)}</b><div class="mu">${esc(loc)}, ${N(r.price)}${r.mode=='rent'?' a year':''}${r.status=='under_offer'?', under offer':''}</div></div>${ab('insSel',r.listing_id,sel?'✓ Selected':'Select','btn sm'+(sel?'':' o'))}</div><div class="n"><span><b>${r.views}</b> views${tr!==null&&r.views_prev>0?' ('+(tr>=0?'+':'')+tr+'%)':''}</span><span><b>${r.enquiries}</b> enquiries</span><span><b>${r.saves}</b> saves</span><span><b>${r.escrow_starts}</b> escrow starts</span><span><b>${r.inspections}</b> inspections</span></div>${tip?`<div class="tip">${esc(tip)}</div>`:''}<div class="ra">${ab('insOpen',r.listing_id,'View listing','btn o sm')}</div></div>`;
+    return `<div class="pf"><div class="t"><div><b>${esc(r.title)}</b><div class="mu">${esc(loc)}, ${N(r.price)}${r.mode=='rent'?' a year':''}${r.status=='under_offer'?', under offer':''}</div></div>${ab('insSel',r.listing_id,sel?'✓ Selected':'Select','btn sm'+(sel?'':' o'))}</div><div class="n"><span><b>${r.views}</b> views${tr!==null&&r.views_prev>0?' ('+(tr>=0?'+':'')+tr+'%)':''}</span><span><b>${r.enquiries}</b> enquiries</span><span><b>${r.saves}</b> saves</span><span><b>${r.escrow_starts}</b> escrow starts</span><span><b>${r.inspections}</b> inspections</span></div>${hiLine(r.listing_id)}${tip?`<div class="tip">${esc(tip)}</div>`:''}<div class="ra">${ab('insOpen',r.listing_id,'View listing','btn o sm')}</div></div>`;
   }).join('');
   return `<div class="ra" style="margin:10px 0">${days}</div>
   <div class="rstat"><div><b>${T('views')}</b>views</div><div><b>${T('enquiries')}</b>enquiries</div><div><b>${T('escrow_starts')}</b>escrow starts</div><div><b>${T('saves')}</b>saves</div></div>
@@ -2378,6 +2385,7 @@ function toolsHTML(p){
   const add=(ic,title,desc,call,badge)=>t.push(`<button type="button" ${call}><span class="ti">${ic}</span><span class="tx"><b>${title}</b><small>${desc}</small></span>${badge?`<span class="tc">${badge}</span>`:''}</button>`);
   add('🤝','Deal rooms','Private room with each client for payments, notes and agreements','onclick="roomsM()"');
   if(['agent','landlord'].includes(r))add('📝','Rental applications','Review renters who applied, with their documents','data-act="appsM" data-id="0"',APPN?APPN+' new':'');
+  add('👥','House hunts','Search for a home together with family or friends',' data-act="huntsM" data-id="0"',HUNTN?HUNTN+' new':'');
   if(r!='buyer')add('📈','Client activity','See who is active and interested in your homes','onclick="leadsM()"',LEADN?LEADN+' hot':'');
   if(['agent','landlord'].includes(r))add('📊','Insights and market','Views and enquiries for each listing, and prices by area','data-act="insM" data-id="0"');
   if(r=='agent')add('💰','Commissions','Agency agreements and what you have earned','onclick="commM()"');
@@ -2543,6 +2551,142 @@ function dirCard(a,i){
   const stats=[t&&t.rating_n?'★ '+Number(t.avg_rating).toFixed(1)+' ('+t.rating_n+')':'',t&&t.deals?t.deals+' completed '+(t.deals==1?'deal':'deals'):'',a.n_listings+' active '+(a.n_listings==1?'listing':'listings'),t&&t.score?'Trust '+t.score:''].filter(Boolean);
   return `<div class="note"><b>${esc(a.name)}</b>${a.agency?`<div class="mu">${esc(a.agency)}</div>`:''}<div style="margin:4px 0">${badges}</div><div style="font-size:13px">${stats.map(x=>esc(x)).join(', ')}</div>${(a.top_areas||[]).length?`<div class="mu" style="font-size:13px">Works in ${esc(a.top_areas.join('; '))}</div>`:''}${(a.specialties||[]).length?`<div class="chips" style="margin-top:6px">${a.specialties.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>`:''}${a.bio?`<p class="mu" style="margin:6px 0 0">${esc(a.bio)}</p>`:''}<div class="row" style="margin-top:8px">${ab('dirOpen',i,'View profile','btn o')}</div></div>`;
 }
+
+/* ===== Shared house hunts (patch 28) ===== */
+const HMAX=6;
+let HUNTS=[],HUNTN=0,HUNTSEEN=false,HV=null,HVT=1,HPEND=0,HCODE='',HI={};
+async function huntList(){
+  const {data,error}=await sb.rpc('hunt_list');
+  HUNTS=error?[]:(data||[]);
+  HUNTS.forEach(h=>{h.new_matches=h.filters?L.filter(l=>matchF(h.filters,l)&&!isGone(l)&&l.owner_id!=me?.id&&new Date(l.created_at)>new Date(h.last_seen_at)).length:0});
+  HUNTN=HUNTS.reduce((a,h)=>a+h.new_homes+h.new_matches,0);
+  return HUNTS;
+}
+async function huntPing(){
+  try{
+    if(!me){HUNTN=0;return}
+    await huntList();
+    if(HUNTN&&!HUNTSEEN){HUNTSEEN=true;toast('👥 '+HUNTN+(HUNTN==1?' new thing is':' new things are')+' waiting in your house hunts',0,huntsM)}
+  }catch(e){HUNTN=0}
+}
+const huntLink=c=>location.origin+location.pathname+'?hunt='+c;
+const hiLine=id=>{const x=HI[id];return x?`<div class="mu" style="font-size:13px">In ${x.hunts} shared house ${x.hunts==1?'hunt':'hunts'} with ${x.people} people</div>`:''};
+function huntBlk(l){
+  if(me&&l.owner_id==me.id)return '';
+  return `<div class="note"><b>Looking with someone?</b><br>Add this home to a shared house hunt so your partner, family or friends can see it and vote.<div class="row" style="margin-top:8px">${ab('huntAdd',l.id,'👥 Add to a house hunt','btn o')}</div></div>`;
+}
+ACT.huntsM=()=>huntsM();
+ACT.huntOpen=id=>huntView(id,1);
+async function huntsM(){
+  if(!me)return authM();
+  await huntList();HPEND=0;
+  const rows=HUNTS.map(h=>{const nw=h.new_homes+h.new_matches;return `<div class="note"><b>${esc(h.name)}</b>${nw?` <span class="tc2">${nw} new</span>`:''}<br>${h.n_members} of ${HMAX} people, ${h.n_homes} ${h.n_homes==1?'home':'homes'}<div class="row" style="margin-top:8px">${ab('huntOpen',h.id,'Open','btn o')}</div></div>`}).join('');
+  openF('👥 House hunts',`<p class="mu" style="margin-top:0">Search for a home together. Add homes to a shared list, vote on them and compare them side by side. Only the people you invite can see a hunt, and each one holds up to ${HMAX} people.</p>${rows||'<p class="mu">You are not in a hunt yet.</p>'}<h3>Start a hunt</h3><input id="hn_n" maxlength="60" placeholder="Name it, for example Our Lekki flat">${ab('huntNew',0,'Start a hunt','btn w')}<h3>Join with an invite</h3><input id="hn_c" maxlength="120" placeholder="Paste the invite link or code">${ab('huntJoin',0,'Join a hunt','btn o w')}`,null);
+}
+ACT.huntNew=async(_,b)=>{
+  const n=($('hn_n').value||'').trim();if(n.length<2)return alert('Give the hunt a name');
+  b.disabled=true;const {data,error}=await sb.rpc('hunt_create',{p_name:n});if(error){b.disabled=false;return alert(error.message)}
+  if(HPEND){await sb.rpc('hunt_add_home',{hid:data,lid:HPEND});HPEND=0}
+  huntView(data,1);
+};
+ACT.huntJoin=async(_,b)=>{
+  const raw=($('hn_c').value||'').trim(),m=raw.match(/hunt=([A-Za-z0-9]+)/),code=m?m[1]:raw;if(code.length<6)return alert('Paste the invite link or code');
+  b.disabled=true;const {data,error}=await sb.rpc('hunt_join',{p_code:code});if(error){b.disabled=false;return alert(error.message)}
+  huntView(data,1);
+};
+ACT.huntAdd=async lid=>{
+  if(!me)return authM();
+  HPEND=lid;await huntList();
+  const rows=HUNTS.map(h=>`<div class="note"><b>${esc(h.name)}</b><br><span class="mu">${h.n_members} ${h.n_members==1?'person':'people'}, ${h.n_homes} ${h.n_homes==1?'home':'homes'}</span><div class="row" style="margin-top:8px">${ab('huntPut',h.id,'Add here')}</div></div>`).join('');
+  openM(`<h2>Add to a house hunt</h2>${rows||'<p class="mu">You do not have a hunt yet. Start one and invite the people you are searching with.</p>'}<h3>${HUNTS.length?'Or start a new hunt':'Start a hunt'}</h3><input id="hn_n" maxlength="60" placeholder="Name it, for example Our Lekki flat">${ab('huntNew',0,'Start it and add this home','btn w')}<button class="btn o w" onclick="closeM()">Cancel</button>`);
+};
+ACT.huntPut=async hid=>{
+  const {error}=await sb.rpc('hunt_add_home',{hid,lid:HPEND});if(error)return alert(error.message);
+  const h=HUNTS.find(x=>x.id==hid);HPEND=0;
+  openM(`<h2>✔ Added</h2><p>This home is now in <b>${esc(h?h.name:'your hunt')}</b>. Everyone in the hunt can see it and vote.</p><button class="btn w" data-act="huntOpen" data-id="${Number(hid)}">Open the hunt</button><button class="btn o w" onclick="closeM()">Keep browsing</button>`);
+};
+async function huntView(id,tab){
+  if(tab)HVT=tab;
+  const [h,m,hh,vt]=await Promise.all([sb.from('hunts').select('*').eq('id',id).maybeSingle(),sb.from('hunt_members').select('*').eq('hunt_id',id).order('joined_at'),sb.from('hunt_homes').select('*').eq('hunt_id',id).order('created_at',{ascending:false}),sb.from('hunt_votes').select('*').eq('hunt_id',id)]);
+  if(h.error||!h.data)return alert(h.error?.message||'Hunt not found');
+  const H=h.data,M=m.data||[],HM=hh.data||[],V=vt.data||[],ids=HM.map(x=>x.listing_id);
+  const [ls,pf]=await Promise.all([ids.length?sb.from('listings').select('*').in('id',ids):{data:[]},sb.from('profiles').select('id,name').in('id',M.map(x=>x.user_id))]);
+  const LS=Object.fromEntries((ls.data||[]).map(x=>[x.id,x])),NM=Object.fromEntries((pf.data||[]).map(x=>[x.id,x.name]));
+  HV={H,M,HM,V,LS,NM};sb.rpc('hunt_seen',{hid:id}).then(()=>{},()=>{});
+  const mine=M.find(x=>x.user_id==me.id),owner=H.owner_id==me.id;
+  const tabs=`<div class="tabs" style="margin-top:0">${ab('huntTab',1,'Homes ('+HM.length+')','tab'+(HVT==1?' on':''))}${ab('huntTab',2,'Compare','tab'+(HVT==2?' on':''))}${ab('huntTab',3,'People','tab'+(HVT==3?' on':''))}</div>`;
+  openF('👥 '+esc(H.name),tabs+(HVT==2?huntCompare():HVT==3?huntPeople(owner):huntHomes()),()=>huntsM());
+}
+ACT.huntTab=n=>huntView(HV.H.id,n);
+function huntScore(l){const v=HV.V.filter(x=>x.listing_id==l);return v.filter(x=>x.vote==1).length*2+v.filter(x=>x.vote==0).length-v.filter(x=>x.vote==-1).length*3}
+function huntHomes(){
+  const {H,M,HM,V,LS,NM}=HV;
+  const f=H.filters?`<div class="note"><b>Group search</b><br>${esc(fSummary(H.filters))}<div class="row" style="margin-top:8px">${ab('huntShow',0,'Show these homes','btn sm')}${ab('huntFilt',0,'Use my current search','btn o sm')}${ab('huntFiltClear',0,'Clear','btn o sm')}</div></div>`:`<div class="note"><b>Group search</b><br>Set one search for the whole hunt. Everyone is told when a new home matches it.<div class="row" style="margin-top:8px">${ab('huntFilt',0,'Use my current search','btn o sm')}</div></div>`;
+  const list=HM.filter(x=>LS[x.listing_id]).sort((a,b)=>huntScore(b.listing_id)-huntScore(a.listing_id));
+  const rows=list.map(x=>{
+    const l=LS[x.listing_id],vs=V.filter(v=>v.listing_id==l.id),my=vs.find(v=>v.user_id==me.id),m=(l.media||[]).find(k=>k.kind=='image');
+    const likes=vs.filter(v=>v.vote==1).length,all=M.length>=2&&likes==M.length;
+    const btn=(v,e)=>`<button type="button" class="${my&&my.vote==v?'on':''}" data-act="huntVote" data-id="${l.id}" data-v="${v}">${e} ${vs.filter(z=>z.vote==v).length}</button>`;
+    const notes=vs.map(v=>`<div>${v.vote==1?'👍':v.vote==-1?'👎':'🤔'} <b>${esc((NM[v.user_id]||'Someone').split(' ')[0])}</b>${v.note?': '+esc(v.note):''}</div>`).join('');
+    const canRm=x.added_by==me.id||H.owner_id==me.id;
+    return `<div class="hh"><div class="hi"${m?` style="background-image:url('${mu(m.path)}')"`:''}></div><div class="hb"><b>${esc(l.title)}</b>${all?' <span class="vt">Everyone likes this</span>':''}<div>${N(l.price)}${per(l)}${stTag(l)}</div><div class="mu" style="font-size:13px">${l.area?esc(l.area)+', ':''}${esc(l.city)}${l.beds?', '+l.beds+' bed':''}</div>${homeRow(l)}<div class="hv">${btn(1,'👍')}${btn(0,'🤔')}${btn(-1,'👎')}</div>${notes?`<div class="hn">${notes}</div>`:''}<div class="ra" style="margin-top:6px">${ab('huntNote',l.id,my&&my.note?'Edit my note':'Add a note','btn o sm')}${ab('huntShowL',l.id,'Open listing','btn o sm')}${canRm?ab('huntDrop',l.id,'Remove','btn o sm'):''}</div></div></div>`;
+  }).join('');
+  return `${f}${rows||'<p class="mu">No homes yet. Open any listing and tap "Add to a house hunt".</p>'}`;
+}
+ACT.huntVote=async(id,b)=>{const {error}=await sb.rpc('hunt_vote',{hid:HV.H.id,lid:id,p_vote:+b.dataset.v,p_note:null});if(error)return alert(error.message);huntView(HV.H.id)};
+ACT.huntNote=async id=>{
+  const my=HV.V.find(v=>v.listing_id==id&&v.user_id==me.id),n=prompt('Your note for the group (up to 200 characters)',my?.note||'');if(n===null)return;
+  const {error}=await sb.rpc('hunt_vote',{hid:HV.H.id,lid:id,p_vote:my?my.vote:0,p_note:n.trim()||null});if(error)return alert(error.message);huntView(HV.H.id)
+};
+ACT.huntShowL=id=>{closeM();show(id)};
+ACT.huntDrop=async id=>{if(!confirm('Remove this home from the hunt?'))return;const {error}=await sb.rpc('hunt_remove_home',{hid:HV.H.id,lid:id});if(error)return alert(error.message);huntView(HV.H.id)};
+ACT.huntFilt=async()=>{const {error}=await sb.rpc('hunt_set_filters',{hid:HV.H.id,p:curFilters()});if(error)return alert(error.message);huntView(HV.H.id,1)};
+ACT.huntFiltClear=async()=>{const {error}=await sb.rpc('hunt_set_filters',{hid:HV.H.id,p:null});if(error)return alert(error.message);huntView(HV.H.id,1)};
+ACT.huntShow=()=>{const f=HV.H.filters;closeM();ssApply(f)};
+function huntCompare(){
+  const {HM,LS,V,M}=HV,hs=HM.filter(x=>LS[x.listing_id]).sort((a,b)=>huntScore(b.listing_id)-huntScore(a.listing_id)).slice(0,8).map(x=>LS[x.listing_id]);
+  if(hs.length<2)return '<p class="mu">Add at least two homes to compare them side by side.</p>';
+  const yn=(l,k)=>(l.features||[]).includes(k)?'<td class="y">Yes</td>':'<td class="n">No</td>';
+  const row=(a,f)=>`<tr><th>${a}</th>${hs.map(l=>`<td>${f(l)}</td>`).join('')}</tr>`;
+  const am=['Generator','24/7 power','Borehole / water','Gated estate','Security / CCTV','Parking','Pets allowed','Furnished'];
+  return `<p class="mu" style="margin-top:8px">Your highest-voted homes, side by side. Swipe sideways to see them all.</p><div class="cmpw"><table class="cmp"><tr><th></th>${hs.map(l=>`<th>${esc(l.title)}</th>`).join('')}</tr>
+  ${row('Price',l=>N(l.price)+(l.mode=='rent'?(l.rent_term=='short'?' /night':' /yr'):''))}
+  ${row('Total move-in',l=>l.mode=='rent'&&l.rent_term!='short'?(mvCost(l).set?N(mvCost(l).total):'Fees not listed'):'Not a long-term rental')}
+  ${row('Area',l=>esc((l.area?l.area+', ':'')+l.city))}${row('Style',l=>esc(DWL[l.dwelling]||'Not given'))}${row('Bedrooms',l=>l.beds||'Not given')}${row('Bathrooms',l=>l.baths||'Not given')}${row('Electricity',l=>l.power_band?'Band '+esc(l.power_band):'Not given')}
+  ${am.map(k=>`<tr><th>${esc(k)}</th>${hs.map(l=>yn(l,k)).join('')}</tr>`).join('')}
+  ${row('Votes',l=>{const v=V.filter(x=>x.listing_id==l.id);return '👍 '+v.filter(x=>x.vote==1).length+'  🤔 '+v.filter(x=>x.vote==0).length+'  👎 '+v.filter(x=>x.vote==-1).length})}
+  </table></div>`;
+}
+function huntPeople(owner){
+  const {H,M,NM}=HV,ppl=M.map((x,i)=>`<div class="kvr"><span>${esc(NM[x.user_id]||'Member')}${x.user_id==me.id?' (you)':''}</span><b>${x.role=='owner'?'Started the hunt':''}${owner&&x.user_id!=me.id?' '+ab('huntKick',i,'Remove','btn o sm'):''}</b></div>`).join('');
+  const full=M.length>=HMAX;
+  return `<h3>${M.length} of ${HMAX} people</h3>${ppl}
+  <h3>Invite someone</h3>${full?`<p class="mu">This hunt is full. A hunt holds up to ${HMAX} people.</p>`:`<p class="mu" style="margin-top:0">Send this link on WhatsApp. They need a Nesta account to join. ${HMAX-M.length} ${HMAX-M.length==1?'place is':'places are'} left.</p>`}
+  <div class="note" style="overflow-wrap:anywhere">${esc(huntLink(H.invite_code))}<br><span class="mu">Code: <b>${esc(H.invite_code)}</b></span></div>
+  <div class="row">${ab('huntShare',0,'Share the invite','btn')}${owner?ab('huntNewCode',0,'New invite code','btn o'):''}</div>
+  <h3>Your hunt</h3><div class="row">${owner?ab('huntRename',0,'Rename','btn o'):''}${ab('huntLeave',0,'Leave hunt','btn o')}${owner?ab('huntDelete',0,'Delete hunt','btn o'):''}</div>
+  <p class="mu" style="font-size:12px">Only people in this hunt can see it. When you leave, your votes and notes are removed. Agents only see how many groups saved a home, never who is in them or what they said.</p>`;
+}
+ACT.huntShare=async()=>{const u=huntLink(HV.H.invite_code),t='Join our house hunt "'+HV.H.name+'" on Nesta';
+  if(navigator.share){try{await navigator.share({title:t,text:t,url:u})}catch(e){}}else{try{await navigator.clipboard.writeText(u);toast('✔ Invite link copied',0,()=>{})}catch(e){prompt('Copy this invite link',u)}}};
+ACT.huntNewCode=async()=>{if(!confirm('Make a new invite code? The old link will stop working.'))return;const {error}=await sb.rpc('hunt_regen_code',{hid:HV.H.id});if(error)return alert(error.message);huntView(HV.H.id,3)};
+ACT.huntRename=async()=>{const n=prompt('New name for the hunt',HV.H.name);if(n===null)return;const {error}=await sb.rpc('hunt_rename',{hid:HV.H.id,p_name:n});if(error)return alert(error.message);huntView(HV.H.id,3)};
+ACT.huntKick=async i=>{const x=HV.M[i];if(!x||!confirm('Remove '+(HV.NM[x.user_id]||'this person')+' from the hunt?'))return;const {error}=await sb.rpc('hunt_remove_member',{hid:HV.H.id,uid:x.user_id});if(error)return alert(error.message);huntView(HV.H.id,3)};
+ACT.huntLeave=async()=>{if(!confirm('Leave this hunt? Your votes and notes will be removed.'))return;const {error}=await sb.rpc('hunt_leave',{hid:HV.H.id});if(error)return alert(error.message);huntsM()};
+ACT.huntDelete=async()=>{if(!confirm('Delete this hunt for everyone? This cannot be undone.'))return;const {error}=await sb.rpc('hunt_delete',{hid:HV.H.id});if(error)return alert(error.message);huntsM()};
+/* invite links: ?hunt=CODE */
+function huntCapture(){try{const c=new URLSearchParams(location.search).get('hunt');if(c&&/^[A-Za-z0-9]{6,40}$/.test(c))sessionStorage.setItem('hunt_code',c)}catch(e){}}
+async function huntBoot(){
+  let c=null;try{c=sessionStorage.getItem('hunt_code');if(c)sessionStorage.removeItem('hunt_code')}catch(e){}
+  if(!c)return;
+  if(!me){try{sessionStorage.setItem('hunt_code',c)}catch(e){}return authM()}
+  const {data,error}=await sb.rpc('hunt_peek',{p_code:c});
+  if(error||!data||!data.length)return alert('That hunt invite is not valid any more');
+  const h=data[0];if(h.is_member)return huntView(h.hunt_id,1);
+  HCODE=c;
+  openM(`<h2>Join a house hunt?</h2><p><b>${esc(h.owner_name)}</b> invited you to <b>${esc(h.name)}</b>. ${h.n_members} of ${HMAX} people are in it.</p>${h.n_members>=HMAX?'<p class="mu">This hunt is full.</p>':ab('huntJoinCode',0,'Join this hunt')}<button class="btn o w" onclick="closeM()">Not now</button>`);
+}
+ACT.huntJoinCode=async()=>{const {data,error}=await sb.rpc('hunt_join',{p_code:HCODE});if(error)return alert(error.message);huntView(data,1)};
 
 async function tenM(){
   if(!me)return authM();
