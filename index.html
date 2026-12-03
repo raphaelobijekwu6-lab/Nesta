@@ -268,6 +268,12 @@ details summary{cursor:pointer;padding:6px 0}
 .hn{font-size:13px}.hn div{margin:2px 0}
 .cmpw{overflow-x:auto;margin:8px 0}.cmp{border-collapse:collapse;font-size:13px;min-width:100%}.cmp th,.cmp td{border:1px solid var(--br);padding:6px 8px;text-align:left;vertical-align:top;min-width:110px}.cmp th{background:var(--card);font-weight:600}.cmp td.y{color:var(--pr);font-weight:700}.cmp td.n{color:var(--mu)}
 .tc2{background:var(--ac);color:#fff;border-radius:99px;padding:1px 8px;font-size:12px;margin-left:4px}
+.hc{display:flex;flex-direction:column;gap:6px;padding:10px 0;min-height:40vh}
+.hm{max-width:82%;align-self:flex-start;background:var(--card);border:1px solid var(--br);border-radius:14px 14px 14px 4px;padding:6px 10px}
+.hm.me{align-self:flex-end;background:var(--pr2);border-radius:14px 14px 4px 14px}
+.hmn{display:block;font-size:12px;font-weight:700;color:var(--pr)}.hmb{white-space:pre-wrap;overflow-wrap:anywhere}.hmt{display:block;font-size:11px;color:var(--mu);text-align:right}
+.hday{align-self:center;font-size:12px;color:var(--mu);margin:6px 0}
+.hcin{position:sticky;bottom:0;display:flex;gap:8px;align-items:flex-end;background:var(--bg);padding:8px 0;border-top:1px solid var(--br)}.hcin textarea{flex:1;resize:none;margin:0}.hcin .btn{width:auto;margin:0}
 </style>
 </head>
 <body>
@@ -341,7 +347,7 @@ async function setUser(u){
   }
   $('acb').textContent=prof?'👤 '+prof.name.split(' ')[0]:'Sign in';
   $('msgb').style.display=me?'inline-block':'none';
-  if(me){await loadChat();startRT();escCheck();leadPing();vaultPing();ssLoad();rentPing();refPing();appPing();huntPing();huntBoot()}else{RENTN=0;RENTSEEN=false;REFN=0;REFSEEN2=false;APPN=0;APPSEEN=false;HUNTN=0;HUNTSEEN=false;HUNTS=[];SS=[];SSN=0;ssBadge();stopRT();TH=[];MG=[];RD={};updBadge()}
+  if(me){await loadChat();startRT();escCheck();leadPing();vaultPing();ssLoad();rentPing();refPing();appPing();huntPing();huntBoot()}else{RENTN=0;RENTSEEN=false;REFN=0;REFSEEN2=false;APPN=0;APPSEEN=false;HUNTN=0;HUNTSEEN=false;HUNTS=[];huntStop();SS=[];SSN=0;ssBadge();stopRT();TH=[];MG=[];RD={};updBadge()}
   render();
 }
 async function loadAll(){
@@ -2559,18 +2565,76 @@ async function huntList(){
   const {data,error}=await sb.rpc('hunt_list');
   HUNTS=error?[]:(data||[]);
   HUNTS.forEach(h=>{h.new_matches=h.filters?L.filter(l=>matchF(h.filters,l)&&!isGone(l)&&l.owner_id!=me?.id&&new Date(l.created_at)>new Date(h.last_seen_at)).length:0});
-  HUNTN=HUNTS.reduce((a,h)=>a+h.new_homes+h.new_matches,0);
+  huntTally();
   return HUNTS;
 }
 async function huntPing(){
   try{
     if(!me){HUNTN=0;return}
-    await huntList();
+    huntLive();await huntList();
     if(HUNTN&&!HUNTSEEN){HUNTSEEN=true;toast('👥 '+HUNTN+(HUNTN==1?' new thing is':' new things are')+' waiting in your house hunts',0,huntsM)}
   }catch(e){HUNTN=0}
 }
 const huntLink=c=>location.origin+location.pathname+'?hunt='+c;
 const hiLine=id=>{const x=HI[id];return x?`<div class="mu" style="font-size:13px">In ${x.hunts} shared house ${x.hunts==1?'hunt':'hunts'} with ${x.people} people</div>`:''};
+/* ===== Hunts: live updates and group chat (patch 29) ===== */
+let HCH=null,HRT=null,HRT2=null,PN={};
+const huntTally=()=>{HUNTN=HUNTS.reduce((a,h)=>a+(h.new_homes||0)+(h.new_matches||0)+(h.unread_chat||0),0)};
+const huntOpenId=()=>{const e=document.querySelector('[data-hunt]');return e?+e.dataset.hunt:0};
+function huntLive(){
+  if(HCH||!me)return;
+  HCH=sb.channel('hunts-'+me.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'hunt_events'},huntEvt).on('postgres_changes',{event:'INSERT',schema:'public',table:'hunt_messages'},huntMsg).subscribe();
+}
+function huntStop(){if(HCH){sb.removeChannel(HCH);HCH=null}}
+async function huntWho(uid){if(HV&&HV.NM[uid])return HV.NM[uid];if(PN[uid])return PN[uid];const r=await sb.from('profiles').select('name').eq('id',uid).maybeSingle();return PN[uid]=r.data?.name||'Someone'}
+async function huntRefresh(){
+  if(!HV||huntOpenId()!=HV.H.id||HVT==4)return;
+  const b=document.querySelector('.fbody'),y=b?b.scrollTop:0;
+  await huntView(HV.H.id);
+  const n=document.querySelector('.fbody');if(n)n.scrollTop=y;
+}
+function huntEvt(p){
+  const e=p.new;if(!e||!me)return;
+  if(huntOpenId()==e.hunt_id){clearTimeout(HRT);HRT=setTimeout(huntRefresh,500);return}
+  clearTimeout(HRT2);
+  HRT2=setTimeout(async()=>{const before=HUNTN;await huntList();if(HUNTN>before)toast('👥 Something new in your house hunts',0,huntsM)},800);
+}
+async function huntMsg(p){
+  const m=p.new;if(!m||!me||m.user_id==me.id)return;
+  const open=huntOpenId()==m.hunt_id;
+  if(open&&HVT==4){
+    if(!HV.NM[m.user_id])HV.NM[m.user_id]=await huntWho(m.user_id);
+    if(!HV.ids.has(m.id)){HV.ids.add(m.id);HV.MS.push(m);const l=$('hc_list');if(l){if(!l.querySelector('.hm'))l.innerHTML='';l.insertAdjacentHTML('beforeend',hMsg(m));const f=document.querySelector('.fbody');if(f)f.scrollTop=f.scrollHeight}}
+    huntSeenChat(m.hunt_id);return;
+  }
+  let h=HUNTS.find(x=>x.id==m.hunt_id);
+  if(h){h.unread_chat=(h.unread_chat||0)+1;huntTally()}else{await huntList();h=HUNTS.find(x=>x.id==m.hunt_id)}
+  if(open){const t=document.querySelector('[data-act="huntTab"][data-id="4"]');if(t)t.textContent='💬 Chat ('+((h&&h.unread_chat)||1)+')';return}
+  const who=(await huntWho(m.user_id)).split(' ')[0];
+  toast('💬 '+who+' in '+(h?h.name:'your hunt')+': '+m.body.slice(0,60),0,()=>huntView(m.hunt_id,4));
+  if(window.Notification&&Notification.permission=='granted'&&document.hidden){try{new Notification('Nesta hunt · '+who,{body:m.body.slice(0,100)})}catch(e){}}
+}
+function huntSeenChat(id){sb.rpc('hunt_chat_seen',{hid:id}).then(()=>{const h=HUNTS.find(x=>x.id==id);if(h){h.unread_chat=0;huntTally()}},()=>{})}
+function hMsg(m){
+  const mine=m.user_id==me.id,nm=(HV.NM[m.user_id]||'Member').split(' ')[0],t=new Date(m.created_at).toLocaleTimeString('en-NG',{hour:'numeric',minute:'2-digit'});
+  return `<div class="hm${mine?' me':''}">${mine?'':`<span class="hmn">${esc(nm)}</span>`}<div class="hmb">${esc(m.body)}</div><span class="hmt">${esc(t)}</span></div>`;
+}
+function huntChat(){
+  let day='',out='';
+  HV.MS.forEach(m=>{const d=new Date(m.created_at).toDateString();if(d!=day){day=d;out+=`<div class="hday">${esc(dayY(m.created_at))}</div>`}out+=hMsg(m)});
+  return `<div class="hc" id="hc_list">${out||'<p class="mu">No messages yet. Say hello and tell the group what you are looking for.</p>'}</div><div class="hcin"><textarea id="hc_t" rows="1" maxlength="1000" placeholder="Message the group" onkeydown="huntKey(event)"></textarea>${ab('huntSend',0,'Send','btn')}</div>`;
+}
+function huntKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();const b=document.querySelector('[data-act="huntSend"]');if(b)ACT.huntSend(0,b)}}
+ACT.huntSend=async(_,b)=>{
+  const t=$('hc_t');if(!t||!HV)return;const body=t.value.trim();if(!body)return;
+  if(b)b.disabled=true;
+  const {data,error}=await sb.rpc('hunt_say',{hid:HV.H.id,p_body:body});
+  if(b)b.disabled=false;if(error)return alert(error.message);
+  t.value='';
+  const m={id:data,hunt_id:HV.H.id,user_id:me.id,body,created_at:new Date().toISOString()};
+  if(!HV.ids.has(m.id)){HV.ids.add(m.id);HV.MS.push(m);const l=$('hc_list');if(l){if(!l.querySelector('.hm'))l.innerHTML='';l.insertAdjacentHTML('beforeend',hMsg(m));const f=document.querySelector('.fbody');if(f)f.scrollTop=f.scrollHeight}}
+  t.focus();
+};
 function huntBlk(l){
   if(me&&l.owner_id==me.id)return '';
   return `<div class="note"><b>Looking with someone?</b><br>Add this home to a shared house hunt so your partner, family or friends can see it and vote.<div class="row" style="margin-top:8px">${ab('huntAdd',l.id,'👥 Add to a house hunt','btn o')}</div></div>`;
@@ -2580,7 +2644,7 @@ ACT.huntOpen=id=>huntView(id,1);
 async function huntsM(){
   if(!me)return authM();
   await huntList();HPEND=0;
-  const rows=HUNTS.map(h=>{const nw=h.new_homes+h.new_matches;return `<div class="note"><b>${esc(h.name)}</b>${nw?` <span class="tc2">${nw} new</span>`:''}<br>${h.n_members} of ${HMAX} people, ${h.n_homes} ${h.n_homes==1?'home':'homes'}<div class="row" style="margin-top:8px">${ab('huntOpen',h.id,'Open','btn o')}</div></div>`}).join('');
+  const rows=HUNTS.map(h=>{const nw=(h.new_homes||0)+(h.new_matches||0)+(h.unread_chat||0);return `<div class="note"><b>${esc(h.name)}</b>${nw?` <span class="tc2">${nw} new</span>`:''}<br>${h.n_members} of ${HMAX} people, ${h.n_homes} ${h.n_homes==1?'home':'homes'}<div class="row" style="margin-top:8px">${ab('huntOpen',h.id,'Open','btn o')}</div></div>`}).join('');
   openF('👥 House hunts',`<p class="mu" style="margin-top:0">Search for a home together. Add homes to a shared list, vote on them and compare them side by side. Only the people you invite can see a hunt, and each one holds up to ${HMAX} people.</p>${rows||'<p class="mu">You are not in a hunt yet.</p>'}<h3>Start a hunt</h3><input id="hn_n" maxlength="60" placeholder="Name it, for example Our Lekki flat">${ab('huntNew',0,'Start a hunt','btn w')}<h3>Join with an invite</h3><input id="hn_c" maxlength="120" placeholder="Paste the invite link or code">${ab('huntJoin',0,'Join a hunt','btn o w')}`,null);
 }
 ACT.huntNew=async(_,b)=>{
@@ -2612,10 +2676,13 @@ async function huntView(id,tab){
   const H=h.data,M=m.data||[],HM=hh.data||[],V=vt.data||[],ids=HM.map(x=>x.listing_id);
   const [ls,pf]=await Promise.all([ids.length?sb.from('listings').select('*').in('id',ids):{data:[]},sb.from('profiles').select('id,name').in('id',M.map(x=>x.user_id))]);
   const LS=Object.fromEntries((ls.data||[]).map(x=>[x.id,x])),NM=Object.fromEntries((pf.data||[]).map(x=>[x.id,x.name]));
-  HV={H,M,HM,V,LS,NM};sb.rpc('hunt_seen',{hid:id}).then(()=>{},()=>{});
+  let MS=[];if(HVT==4){const q=await sb.from('hunt_messages').select('*').eq('hunt_id',id).order('id',{ascending:false}).limit(100);MS=(q.data||[]).reverse()}
+  HV={H,M,HM,V,LS,NM,MS,ids:new Set(MS.map(x=>x.id))};sb.rpc('hunt_seen',{hid:id}).then(()=>{},()=>{});if(HVT==4)huntSeenChat(id);
   const mine=M.find(x=>x.user_id==me.id),owner=H.owner_id==me.id;
-  const tabs=`<div class="tabs" style="margin-top:0">${ab('huntTab',1,'Homes ('+HM.length+')','tab'+(HVT==1?' on':''))}${ab('huntTab',2,'Compare','tab'+(HVT==2?' on':''))}${ab('huntTab',3,'People','tab'+(HVT==3?' on':''))}</div>`;
-  openF('👥 '+esc(H.name),tabs+(HVT==2?huntCompare():HVT==3?huntPeople(owner):huntHomes()),()=>huntsM());
+  const un=(HUNTS.find(x=>x.id==id)||{}).unread_chat||0;
+  const tabs=`<div class="tabs" style="margin-top:0">${ab('huntTab',1,'Homes ('+HM.length+')','tab'+(HVT==1?' on':''))}${ab('huntTab',4,'💬 Chat'+(un&&HVT!=4?' ('+un+')':''),'tab'+(HVT==4?' on':''))}${ab('huntTab',2,'Compare','tab'+(HVT==2?' on':''))}${ab('huntTab',3,'People','tab'+(HVT==3?' on':''))}</div><div data-hunt="${Number(id)}"></div>`;
+  openF('👥 '+esc(H.name),tabs+(HVT==2?huntCompare():HVT==3?huntPeople(owner):HVT==4?huntChat():huntHomes()),()=>huntsM());
+  if(HVT==4){const f=document.querySelector('.fbody');if(f)f.scrollTop=f.scrollHeight}
 }
 ACT.huntTab=n=>huntView(HV.H.id,n);
 function huntScore(l){const v=HV.V.filter(x=>x.listing_id==l);return v.filter(x=>x.vote==1).length*2+v.filter(x=>x.vote==0).length-v.filter(x=>x.vote==-1).length*3}
@@ -2665,7 +2732,7 @@ function huntPeople(owner){
   <div class="note" style="overflow-wrap:anywhere">${esc(huntLink(H.invite_code))}<br><span class="mu">Code: <b>${esc(H.invite_code)}</b></span></div>
   <div class="row">${ab('huntShare',0,'Share the invite','btn')}${owner?ab('huntNewCode',0,'New invite code','btn o'):''}</div>
   <h3>Your hunt</h3><div class="row">${owner?ab('huntRename',0,'Rename','btn o'):''}${ab('huntLeave',0,'Leave hunt','btn o')}${owner?ab('huntDelete',0,'Delete hunt','btn o'):''}</div>
-  <p class="mu" style="font-size:12px">Only people in this hunt can see it. When you leave, your votes and notes are removed. Agents only see how many groups saved a home, never who is in them or what they said.</p>`;
+  <p class="mu" style="font-size:12px">Only people in this hunt can see it. When you leave, your votes, notes and chat messages are removed. Agents only see how many groups saved a home, never who is in them or what they said.</p>`;
 }
 ACT.huntShare=async()=>{const u=huntLink(HV.H.invite_code),t='Join our house hunt "'+HV.H.name+'" on Nesta';
   if(navigator.share){try{await navigator.share({title:t,text:t,url:u})}catch(e){}}else{try{await navigator.clipboard.writeText(u);toast('✔ Invite link copied',0,()=>{})}catch(e){prompt('Copy this invite link',u)}}};
