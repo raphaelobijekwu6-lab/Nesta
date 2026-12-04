@@ -274,6 +274,7 @@ details summary{cursor:pointer;padding:6px 0}
 .hmn{display:block;font-size:12px;font-weight:700;color:var(--pr)}.hmb{white-space:pre-wrap;overflow-wrap:anywhere}.hmt{display:block;font-size:11px;color:var(--mu);text-align:right}
 .hday{align-self:center;font-size:12px;color:var(--mu);margin:6px 0}
 .hcin{position:sticky;bottom:0;display:flex;gap:8px;align-items:flex-end;background:var(--bg);padding:8px 0;border-top:1px solid var(--br)}.hcin textarea{flex:1;resize:none;margin:0}.hcin .btn{width:auto;margin:0}
+.tphs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.tph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
 </style>
 </head>
 <body>
@@ -2041,6 +2042,20 @@ ACT.rentEsc=async id=>{
   escPayM(data);
 };
 ACT.rentEscView=()=>payM();
+ACT.tnHandover=async id=>{const {error}=await sb.rpc('tenancy_confirm_handover',{tid:id});if(error)return alert(error.message);await tnMsg('🔑 I confirmed the keys were handed over.');tnView(id)};
+ACT.tnPhotos=async(id,b)=>{
+  const fs=[...($('tp_f').files||[])].slice(0,6);if(!fs.length)return alert('Choose one or more photos first');
+  b.disabled=true;b.textContent='Uploading…';
+  try{
+    for(let i=0;i<fs.length;i++){
+      if(fs[i].size>2e7)throw new Error(fs[i].name+' is too large');
+      const blob=await shrink(fs[i]),path=`${id}/${String(me.id).slice(0,8)}-${Date.now()}-${i}.jpg`;
+      const up=await sb.storage.from('tenancy-evidence').upload(path,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;
+      const r=await sb.rpc('tenancy_photo_add',{tid:id,p_path:path,p_note:null});if(r.error){await sb.storage.from('tenancy-evidence').remove([path]);throw r.error}
+    }
+    tnView(id);
+  }catch(e){b.disabled=false;b.textContent='Add photos';alert(e.message||String(e))}
+};
 async function tnMsg(text){try{if(!TNC||!TNC.room_id)return;const {data:rm}=await sb.from('deal_rooms').select('thread_id').eq('id',TNC.room_id).maybeSingle();if(rm)await sb.from('messages').insert({thread_id:rm.thread_id,body:text})}catch(e){}}
 
 function tnSection(rm,list){
@@ -2095,7 +2110,7 @@ ACT.tnSend=async(_,b)=>{
 async function tnView(id){
   const {data:t,error}=await sb.from('tenancies').select('*').eq('id',id).maybeSingle();
   if(error||!t)return alert(error?.message||'Tenancy not found');
-  const [it,pf,eq]=await Promise.all([sb.from('rent_items').select('*').eq('tenancy_id',id).order('due_date').order('seq'),sb.from('profiles').select('id,name').in('id',[t.landlord_id,t.tenant_id]),sb.from('escrows').select('id,status,release_after,rent_item_id,kind').eq('tenancy_id',id)]);
+  const [it,pf,eq,ph]=await Promise.all([sb.from('rent_items').select('*').eq('tenancy_id',id).order('due_date').order('seq'),sb.from('profiles').select('id,name').in('id',[t.landlord_id,t.tenant_id]),sb.from('escrows').select('id,status,release_after,rent_item_id,kind').eq('tenancy_id',id),sb.from('tenancy_photos').select('*').eq('tenancy_id',id).order('created_at')]);
   TNC=t;TNI=it.data||[];TNE=Object.fromEntries((eq.data||[]).filter(e=>e.rent_item_id&&!['refunded','cancelled','declined'].includes(e.status)).map(e=>[e.rent_item_id,e]));TNN=Object.fromEntries((pf.data||[]).map(x=>[x.id,x.name]));
   const isL=t.landlord_id==me.id,isT=t.tenant_id==me.id,when=d=>new Date(d).toLocaleString('en-NG',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
   const sigs=`<div class="sig"><div>Landlord<b>${esc(t.landlord_signed_name||'')}</b><span class="mu">${t.landlord_signed_at?when(t.landlord_signed_at):''}</span></div><div>Tenant<b>${t.tenant_signed_name?esc(t.tenant_signed_name):'<span class="mu" style="font:inherit">Not signed yet</span>'}</b><span class="mu">${t.tenant_signed_at?when(t.tenant_signed_at):''}</span></div></div>`;
@@ -2103,6 +2118,14 @@ async function tnView(id){
   if(t.status=='sent'&&isT&&t.use_escrow&&!t.viewed_at)act=`<h3>Before you sign</h3><p class="mu" style="margin-top:0">This tenancy uses Nesta Escrow, so the agency fee is released when you confirm that you have viewed the property and sign. Have you been to see it?</p>${ab('tnViewed',t.id,'Yes, I have viewed the property')}${ab('tnDecline',t.id,'Decline this agreement','btn o w')}`;
   else if(t.status=='sent'&&isT)act=`<h3>Sign this agreement</h3><input id="tn_s2" maxlength="80" placeholder="Type your full name to sign"><label class="mu" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="tn_k2" style="width:auto;margin-top:4px"> I have read this agreement and I agree to it. I understand my typed name is my signature.</label><div class="row">${ab('tnSign',t.id,'Sign agreement')}${ab('tnDecline',t.id,'Decline','btn o')}</div>`;
   else if(t.status=='sent'&&isL)act=`<p class="mu">Waiting for ${esc(TNN[t.tenant_id]||'the tenant')} to sign.</p>${ab('tnCancel',t.id,'Cancel this agreement','btn o w')}`;
+  const PH=ph&&ph.data?ph.data:[];
+  const su=PH.length?await sb.storage.from('tenancy-evidence').createSignedUrls(PH.map(x=>x.path),3600):{data:[]};
+  const UR=Object.fromEntries((su.data||[]).map(x=>[x.path,x.signedUrl]));
+  let mi='';
+  if(['active','ended'].includes(t.status)){
+    const act2=t.status=='active';
+    mi=`<h3>Move-in</h3>${t.handover_at?`<p style="margin-top:0">✔ Keys handed over on ${dayY(t.handover_at)}.</p>`:isL&&act2?`<p class="mu" style="margin-top:0">Tell the tenant the keys are theirs.</p>${ab('tnHandover',t.id,'Confirm keys handed over','btn o')}`:act2?'<p class="mu" style="margin-top:0">Waiting for the landlord to confirm the keys were handed over.</p>':''}${PH.length?`<div class="tphs">${PH.map(x=>UR[x.path]?`<a href="${esc(UR[x.path])}" target="_blank" rel="noopener"><img class="tph" src="${esc(UR[x.path])}" alt="Move-in photo"></a>`:'').join('')}</div>`:''}${act2?`<p class="mu" style="font-size:13px">Photos of the home at move-in protect both of you if there is a disagreement later. Either of you can add them.</p><input id="tp_f" type="file" accept="image/*" multiple>${ab('tnPhotos',t.id,'Add photos','btn o w')}`:''}`;
+  }
   let mv='';
   if(t.use_escrow&&t.status=='active'){
     if(t.moved_in_at)mv=`<p class="mu">Move-in confirmed on ${dayY(t.moved_in_at)}.</p>`;
@@ -2115,7 +2138,7 @@ async function tnView(id){
     ledger=`<h3>Rent ledger</h3><div class="rsum"><b>${N(got)}</b> of ${N(total)} paid<div class="rbar"><i style="width:${pct}%"></i></div></div><div class="tl2">${TNI.map(i=>rentRow(i,isL,isT)).join('')||'<p class="mu">No payments yet.</p>'}</div>`;
     if(isL&&t.status=='active')ledger+=`<p class="mu" style="font-size:13px">When the tenancy ends and the keys are returned, close it here. Closing stops new payments being recorded.</p>${ab('tnEnd',t.id,'End this tenancy','btn o w')}`;
   }
-  openF('🏠 '+esc(t.listing_title),`<p class="mu" style="margin-top:0">${isL?'Tenant: '+esc(TNN[t.tenant_id]||''):'Landlord: '+esc(t.landlord_name)}<br>${esc(TNST[t.status]||t.status)}</p>${t.use_escrow?escPlan(t):'<p class="mu" style="font-size:13px">Payments are made directly between you. Nesta only records them.</p>'}${act}${mv}${ledger}<details style="margin-top:14px"><summary><b>Read the agreement</b></summary><div class="agt" style="margin-top:8px">${esc(t.terms)}</div>${sigs}<p class="mu" style="font-size:12px;margin:0 0 10px">Document fingerprint: ${esc((t.terms_hash||'').slice(0,16))}…</p>${ab('tnPrint',t.id,'🖨 Print or save as PDF','btn o w')}</details>`,t.room_id?()=>roomM(t.room_id,ROOMFROM):()=>tenM());
+  openF('🏠 '+esc(t.listing_title),`<p class="mu" style="margin-top:0">${isL?'Tenant: '+esc(TNN[t.tenant_id]||''):'Landlord: '+esc(t.landlord_name)}<br>${esc(TNST[t.status]||t.status)}</p>${t.use_escrow?escPlan(t):'<p class="mu" style="font-size:13px">Payments are made directly between you. Nesta only records them.</p>'}${act}${mv}${mi}${ledger}<details style="margin-top:14px"><summary><b>Read the agreement</b></summary><div class="agt" style="margin-top:8px">${esc(t.terms)}</div>${sigs}<p class="mu" style="font-size:12px;margin:0 0 10px">Document fingerprint: ${esc((t.terms_hash||'').slice(0,16))}…</p>${ab('tnPrint',t.id,'🖨 Print or save as PDF','btn o w')}</details>`,t.room_id?()=>roomM(t.room_id,ROOMFROM):()=>tenM());
 }
 function rentRow(i,isL,isT){
   const s=rs(i),sym={paid:'✓',waived:'–',claimed:'…',overdue:'!',due:'•',partial:'½',upcoming:'',in_escrow:'🔒'}[s],on=TNC.status=='active',open=['upcoming','due','overdue','partial'].includes(s),a=[];
@@ -2405,7 +2428,7 @@ let APPN=0,APPSEEN=false,APPC=null,APPDOC=[],TNE={};
 const EMPL={employed:'Employed',self_employed:'Self-employed',student:'Student',retired:'Retired',between_jobs:'Between jobs'};
 const INCB={'under_100k':'Under ₦100,000','100k_250k':'₦100,000 to ₦250,000','250k_500k':'₦250,000 to ₦500,000','500k_1m':'₦500,000 to ₦1 million','over_1m':'Over ₦1 million'};
 const APST={submitted:'Waiting for the owner',more_info:'The owner needs more from you',approved:'Approved',declined:'Not successful',withdrawn:'Withdrawn'};
-const DK={id:'ID',income:'Proof of income',reference:'Reference letter',other:'Other document'};
+const DK={id:'ID',income:'Proof of income',reference:'Reference letter',address:'Proof of address',guarantor:"Guarantor's ID",other:'Other document'};
 function applyBlk(l){
   if(l.mode!='rent'||l.rent_term=='short'||l.status!='active'||(me&&l.owner_id==me.id))return '';
   return `<div class="note"><b>Ready to rent this home?</b><br>Send the owner a rental application with your details and documents. Only the owner or agent of this home can see it.<div class="row" style="margin-top:8px">${ab('appNew',l.id,'📝 Apply to rent','btn')}</div></div>`;
@@ -2413,24 +2436,37 @@ function applyBlk(l){
 ACT.appNew=id=>{if(!me)return authM();appForm(id)};
 ACT.appsM=()=>appsM();
 ACT.appView=id=>appView(id);
-function appForm(lid){
+const IDT={nin:'NIN slip or card',passport:'International passport',drivers_licence:"Driver's licence",voters_card:"Voter's card",other:'Other ID'};
+const DOCSL=[['id','A valid ID'],['income','Proof of income, such as a payslip or bank statement'],['reference','A letter from your employer, or a reference'],['address','Proof of your current address, such as a utility bill'],['guarantor',"Your guarantor's ID"],['other','Anything else']];
+let RPF={},RDOC=[];
+async function rpLoad(){
+  RPF={};RDOC=[];
+  const a=await sb.from('renter_profiles').select('data').eq('user_id',me.id).maybeSingle();RPF=a.data?.data||{};
+  const m=await sb.from('rental_applications').select('id').eq('applicant_id',me.id).order('id',{ascending:false}).limit(20);
+  const ids=(m.data||[]).map(x=>x.id);
+  if(ids.length){const d=await sb.from('app_docs').select('id,kind,path,name').in('application_id',ids).order('id',{ascending:false}).limit(30);RDOC=d.data||[]}
+}
+async function appForm(lid){
   const l=L.find(x=>x.id==lid);if(!l)return;
-  const td=new Date().toISOString().slice(0,10);
-  openF('📝 Apply to rent',`<p class="mu" style="margin-top:0"><b>${esc(l.title)}</b><br>Fill in what you can. The more the owner can see, the faster you get a reply.</p>
-  <h3>About you</h3><input id="ap_n" maxlength="80" placeholder="Full name" value="${esc(prof?.name||'')}"><input id="ap_p" maxlength="20" inputmode="tel" placeholder="Phone number, WhatsApp if possible">
-  <h3>Work</h3><select id="ap_e">${Object.keys(EMPL).map(k=>opt(k,EMPL[k],'employed')).join('')}</select><input id="ap_er" maxlength="100" placeholder="Employer or business name"><input id="ap_j" maxlength="80" placeholder="Your job title">
-  <label class="mu">Monthly income (optional)</label><select id="ap_i">${opt('','Prefer not to say','')}${Object.keys(INCB).map(k=>opt(k,INCB[k],'')).join('')}</select>
+  await rpLoad();
+  const v=k=>esc(RPF[k]||''),td=new Date().toISOString().slice(0,10),saved=Object.keys(RPF).length>0;
+  const slot=([k,t],i)=>{const old=RDOC.filter(d=>d.kind==k);return `<label class="mu">${esc(t)}</label><input id="ap_f${i}" type="file" accept="image/*,application/pdf">${old.length?`<select id="ap_r${i}"><option value="">Or use a file you saved earlier</option>${old.map(d=>`<option value="${esc(d.path)}">${esc(d.name||'Saved file')}</option>`).join('')}</select>`:''}`};
+  openF('📝 Apply to rent',`<p class="mu" style="margin-top:0"><b>${esc(l.title)}</b><br>${saved?'We filled in your saved details. Check them and change anything that is different.':'Fill in what you can. The more the owner can see, the faster you get a reply.'}</p>
+  <h3>About you</h3><input id="ap_n" maxlength="80" placeholder="Full name" value="${esc(RPF.full_name||prof?.name||'')}"><input id="ap_p" maxlength="20" inputmode="tel" placeholder="Phone number, WhatsApp if possible" value="${v('phone')}">
+  <label class="mu">Which ID will you upload?</label><select id="ap_it">${opt('','Choose one',RPF.id_type||'')}${Object.keys(IDT).map(k=>opt(k,IDT[k],RPF.id_type||'')).join('')}</select>
+  <h3>Work</h3><select id="ap_e">${Object.keys(EMPL).map(k=>opt(k,EMPL[k],RPF.employment||'employed')).join('')}</select><input id="ap_er" maxlength="100" placeholder="Employer or business name" value="${v('employer')}"><input id="ap_j" maxlength="80" placeholder="Your job title" value="${v('job_title')}"><input id="ap_y" type="number" inputmode="numeric" min="0" max="60" placeholder="Years at this job" value="${v('years')}">
+  <label class="mu">Monthly income (optional)</label><select id="ap_i">${opt('','Prefer not to say',RPF.income||'')}${Object.keys(INCB).map(k=>opt(k,INCB[k],RPF.income||'')).join('')}</select>
   <h3>The move</h3><label class="mu">When do you want to move in?</label><input id="ap_m" type="date" min="${td}"><label class="mu">How many people will live there?</label><input id="ap_o" type="number" inputmode="numeric" min="1" max="20" value="1">
   <label class="mu" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ap_pt" style="width:auto"> I have a pet</label>
-  <h3>Where you live now</h3><input id="ap_a" maxlength="200" placeholder="Current address"><input id="ap_r" maxlength="300" placeholder="Why are you moving?">
-  <h3>Previous landlord (optional)</h3><input id="ap_ln" maxlength="80" placeholder="Name"><input id="ap_lp" maxlength="20" inputmode="tel" placeholder="Phone number">
+  <h3>Where you live now</h3><input id="ap_a" maxlength="200" placeholder="Current address" value="${v('address')}"><input id="ap_r" maxlength="300" placeholder="Why are you moving?">
+  <h3>Previous landlord (optional)</h3><input id="ap_ln" maxlength="80" placeholder="Name" value="${v('prev_name')}"><input id="ap_lp" maxlength="20" inputmode="tel" placeholder="Phone number" value="${v('prev_phone')}">
   <label class="mu" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ap_c" style="width:auto;margin-top:4px"> The owner may contact my previous landlord for a reference. If you leave this unticked, their details are not saved.</label>
-  <h3>Documents</h3><p class="mu" style="margin-top:0">Photos or PDFs, up to 5 MB each. Please do not type ID numbers anywhere. Upload a clear photo instead. Only the owner can open these, and only while your application is open.</p>
-  <label class="mu">A valid ID</label><input id="ap_f1" type="file" accept="image/*,application/pdf">
-  <label class="mu">Proof of income, such as a payslip or bank statement</label><input id="ap_f2" type="file" accept="image/*,application/pdf">
-  <label class="mu">A letter from your employer, or a reference</label><input id="ap_f3" type="file" accept="image/*,application/pdf">
-  <label class="mu">Anything else</label><input id="ap_f4" type="file" accept="image/*,application/pdf">
+  <h3>Guarantor (optional)</h3><input id="ap_gn" maxlength="80" placeholder="Guarantor's full name" value="${v('g_name')}"><input id="ap_gp" maxlength="20" inputmode="tel" placeholder="Guarantor's phone number" value="${v('g_phone')}"><input id="ap_gr" maxlength="40" placeholder="Who are they to you? For example brother or employer" value="${v('g_rel')}">
+  <h3>Next of kin (optional)</h3><input id="ap_kn" maxlength="80" placeholder="Full name" value="${v('k_name')}"><input id="ap_kp" maxlength="20" inputmode="tel" placeholder="Phone number" value="${v('k_phone')}">
+  <h3>Documents</h3><p class="mu" style="margin-top:0">Photos or PDFs, up to 5 MB each. Please do not type ID numbers anywhere. Upload a clear photo instead. Only the owner can open these, and only while your application is open. You can delete them yourself at any time.</p>
+  ${DOCSL.map(slot).join('')}
   <textarea id="ap_t" rows="3" maxlength="500" placeholder="Anything you want the owner to know"></textarea>
+  <label class="mu" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ap_sv" style="width:auto;margin-top:4px" checked> Save these details for my next application. Your documents are never saved here.</label>
   <label class="mu" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ap_g" style="width:auto;margin-top:4px"> My details are true. I agree to share this application and these documents with the owner or agent of this home.</label>
   ${ab('appSend',lid,'Send application','btn w')}`,()=>show(lid));
 }
@@ -2443,20 +2479,38 @@ async function appUp(aid,kind,f){
   const r=await sb.rpc('app_doc_add',{aid,p_kind:kind,p_path:path,p_name:f.name.slice(0,100)});
   if(r.error){await sb.storage.from('app-docs').remove([path]);throw r.error}
 }
+async function appCopy(aid,kind,src,name,i){
+  const ext=((src.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5))||'jpg';
+  const dst=`${aid}/${String(me.id).slice(0,8)}-${kind}-${Date.now()}-r${i}.${ext}`;
+  const c=await sb.storage.from('app-docs').copy(src,dst);if(c.error)throw c.error;
+  const r=await sb.rpc('app_doc_add',{aid,p_kind:kind,p_path:dst,p_name:(name||'Saved file').slice(0,100)});
+  if(r.error){await sb.storage.from('app-docs').remove([dst]);throw r.error}
+}
 ACT.appSend=async(lid,b)=>{
   const v=i=>$(i).value.trim();
   if(v('ap_n').length<2)return alert('Enter your full name');
   if(v('ap_p').length<7)return alert('Enter a phone number the owner can reach');
   if(!$('ap_m').value)return alert('Choose the date you want to move in');
   if(!$('ap_g').checked)return alert('Tick the box to confirm your details are true and may be shared');
-  const files=[['id','ap_f1'],['income','ap_f2'],['reference','ap_f3'],['other','ap_f4']].map(([k,i])=>[k,$(i).files[0]]).filter(x=>x[1]);
-  for(const [,f] of files)if(f.size>5e6)return alert(f.name+' is larger than 5 MB. Choose a smaller photo or PDF.');
+  const picks=DOCSL.map(([k],i)=>({k,i,f:$('ap_f'+i).files[0]||null,r:($('ap_r'+i)||{}).value||''})).filter(x=>x.f||x.r);
+  for(const x of picks)if(x.f&&x.f.size>5e6)return alert(x.f.name+' is larger than 5 MB. Choose a smaller photo or PDF.');
   b.disabled=true;b.textContent='Sending…';
-  const {data,error}=await sb.rpc('app_submit',{lid,p_full_name:v('ap_n'),p_phone:v('ap_p'),p_employment:$('ap_e').value,p_employer:v('ap_er')||null,p_job_title:v('ap_j')||null,p_income:$('ap_i').value||null,p_move_in:$('ap_m').value,p_occupants:+$('ap_o').value||1,p_pets:$('ap_pt').checked,p_address:v('ap_a')||null,p_reason:v('ap_r')||null,p_prev_name:v('ap_ln')||null,p_prev_phone:v('ap_lp')||null,p_consent:$('ap_c').checked,p_note:v('ap_t')||null,p_agree:true});
+  const yr=v('ap_y');
+  const {data,error}=await sb.rpc('app_submit',{lid,p_full_name:v('ap_n'),p_phone:v('ap_p'),p_employment:$('ap_e').value,p_employer:v('ap_er')||null,p_job_title:v('ap_j')||null,p_income:$('ap_i').value||null,p_move_in:$('ap_m').value,p_occupants:+$('ap_o').value||1,p_pets:$('ap_pt').checked,p_address:v('ap_a')||null,p_reason:v('ap_r')||null,p_prev_name:v('ap_ln')||null,p_prev_phone:v('ap_lp')||null,p_consent:$('ap_c').checked,p_note:v('ap_t')||null,p_agree:true,p_id_type:$('ap_it').value||null,p_years:yr===''?null:Math.max(0,Math.min(60,parseInt(yr,10)||0)),p_g_name:v('ap_gn')||null,p_g_phone:v('ap_gp')||null,p_g_rel:v('ap_gr')||null,p_k_name:v('ap_kn')||null,p_k_phone:v('ap_kp')||null});
   if(error){b.disabled=false;b.textContent='Send application';return alert(error.message)}
-  const failed=[];for(const [k,f] of files){try{await appUp(data,k,f)}catch(e){failed.push(f.name)}}
+  const failed=[];
+  for(const x of picks){try{if(x.f)await appUp(data,x.k,x.f);else{const d=RDOC.find(o=>o.path==x.r);await appCopy(data,x.k,x.r,d&&d.name,x.i)}}catch(e){failed.push(x.f?x.f.name:'a saved file')}}
+  if($('ap_sv').checked){await sb.rpc('renter_profile_save',{p:{full_name:v('ap_n'),phone:v('ap_p'),employment:$('ap_e').value,employer:v('ap_er'),job_title:v('ap_j'),income:$('ap_i').value,years:yr,address:v('ap_a'),prev_name:v('ap_ln'),prev_phone:v('ap_lp'),id_type:$('ap_it').value,g_name:v('ap_gn'),g_phone:v('ap_gp'),g_rel:v('ap_gr'),k_name:v('ap_kn'),k_phone:v('ap_kp')}})}
   openM(`<h2>✔ Application sent</h2><p>The owner has been told. You will see their reply in your chat.</p>${failed.length?`<div class="note">These files did not upload: ${esc(failed.join(', '))}. Open your application and add them again.</div>`:''}<button class="btn w" data-act="appsM" data-id="0">View my applications</button><button class="btn o w" onclick="closeM()">Done</button>`);
 };
+ACT.appClear=async id=>{
+  if(!confirm('Delete all the documents you uploaded for this application? The owner will no longer be able to see them.'))return;
+  const {data,error}=await sb.rpc('app_docs_clear',{aid:id});if(error)return alert(error.message);
+  if((data||[]).length)await sb.storage.from('app-docs').remove(data);
+  appView(id);
+};
+ACT.rpDel=async()=>{if(!confirm('Delete your saved renter details? Your past applications are not changed.'))return;const {error}=await sb.rpc('renter_profile_delete');if(error)return alert(error.message);toast('✔ Saved details deleted',0,()=>{})};
+const kycTag=ap=>ap&&ap.kyc_level>=2?'<div class="vt">★ Verified by Nesta (full check)</div>':ap&&ap.kyc_level==1?'<div class="vt">✔ ID checked by Nesta</div>':`<p class="mu" style="font-size:12px;margin:4px 0 0">Nesta has not checked this person's ID.</p>`;
 async function appsM(){
   if(!me)return authM();
   const {data,error}=await sb.from('rental_applications').select('*').order('created_at',{ascending:false}).limit(100);
@@ -2466,23 +2520,24 @@ async function appsM(){
   const LT=Object.fromEntries((ls||[]).map(x=>[x.id,x.title]));
   const inc=A.filter(a=>a.lister_id==me.id),mine=A.filter(a=>a.applicant_id==me.id),open=inc.filter(a=>['submitted','more_info'].includes(a.status)),rest=inc.filter(a=>!open.includes(a));
   const row=(a,lister)=>`<div class="note"><b>${esc(LT[a.listing_id]||'Home')}</b><br>${lister?esc(a.full_name)+', '+esc(EMPL[a.employment]||'')+'<br>':''}${esc(APST[a.status]||a.status)} <span class="mu">${esc(dayY(a.created_at))}</span><div class="row" style="margin-top:8px">${ab('appView',a.id,lister&&a.status=='submitted'?'Review':'Open','btn o')}</div></div>`;
-  openF('📝 Rental applications',`${inc.length?`<h3>To review (${open.length} open)</h3>${open.map(a=>row(a,true)).join('')||'<p class="mu">Nothing is waiting for you.</p>'}${rest.length?`<details><summary class="mu">Already decided (${rest.length})</summary>${rest.map(a=>row(a,true)).join('')}</details>`:''}`:''}<h3>My applications</h3>${mine.map(a=>row(a,false)).join('')||'<p class="mu">You have not applied for a home yet. Open a rental listing and tap Apply to rent.</p>'}`,null);
+  openF('📝 Rental applications',`${inc.length?`<h3>To review (${open.length} open)</h3>${open.map(a=>row(a,true)).join('')||'<p class="mu">Nothing is waiting for you.</p>'}${rest.length?`<details><summary class="mu">Already decided (${rest.length})</summary>${rest.map(a=>row(a,true)).join('')}</details>`:''}`:''}<h3>My applications</h3>${mine.map(a=>row(a,false)).join('')||'<p class="mu">You have not applied for a home yet. Open a rental listing and tap Apply to rent.</p>'}<p style="margin-top:14px">${ab('rpDel',0,'Delete my saved renter details','btn o sm')}</p>`,null);
 }
 async function appView(id){
   const [a,d]=await Promise.all([sb.from('rental_applications').select('*').eq('id',id).maybeSingle(),sb.from('app_docs').select('*').eq('application_id',id).order('created_at')]);
   if(a.error||!a.data)return alert(a.error?.message||'Application not found');
   const x=a.data,isL=x.lister_id==me.id,live=['submitted','more_info'].includes(x.status);APPC=x;APPDOC=d.data||[];
-  const {data:li}=await sb.from('listings').select('title').eq('id',x.listing_id).maybeSingle();
+  const [{data:li},{data:ap}]=await Promise.all([sb.from('listings').select('title').eq('id',x.listing_id).maybeSingle(),sb.from('profiles').select('kyc_level').eq('id',x.applicant_id).maybeSingle()]);
   const kv=(k,v)=>v?`<div class="kvr"><span>${k}</span><b>${esc(v)}</b></div>`:'';
-  const docs=APPDOC.length?APPDOC.map(o=>`<div class="kvr"><span>${esc(DK[o.kind]||'Document')}</span><b>${esc(o.name||'File')}</b></div><div class="ra" style="margin:0 0 6px">${ab('appDoc',o.id,'View','btn o sm')}${!isL&&live?ab('appDocDel',o.id,'Remove','btn o sm'):''}</div>`).join(''):`<p class="mu">${isL&&!['submitted','more_info','approved'].includes(x.status)?'Documents are no longer available after a decision.':'No documents attached.'}</p>`;
+  const docs=APPDOC.length?APPDOC.map(o=>`<div class="kvr"><span>${esc(DK[o.kind]||'Document')}</span><b>${esc(o.name||'File')}</b></div><div class="ra" style="margin:0 0 6px">${ab('appDoc',o.id,'View','btn o sm')}${!isL?ab('appDocDel',o.id,'Remove','btn o sm'):''}</div>`).join(''):`<p class="mu">${isL&&!['submitted','more_info','approved'].includes(x.status)?'Documents are no longer available after a decision.':'No documents attached.'}</p>`;
   const prev=x.prev_landlord_name||x.prev_landlord_phone?kv('Name',x.prev_landlord_name)+kv('Phone',x.prev_landlord_phone)+'<p class="mu" style="font-size:12px">The applicant agreed to a reference check.</p>':`<p class="mu">${x.ref_consent?'Not given.':'The applicant did not agree to a reference check.'}</p>`;
+  const gk=(x.guarantor_name||x.guarantor_phone?`<h3>Guarantor</h3>${kv('Name',x.guarantor_name)}${kv('Phone',x.guarantor_phone)}${kv('Relationship',x.guarantor_relation)}`:'')+(x.kin_name||x.kin_phone?`<h3>Next of kin</h3>${kv('Name',x.kin_name)}${kv('Phone',x.kin_phone)}`:'');
   const addDoc=!isL&&live?`<h3>Add a document</h3><select id="ad_k">${Object.keys(DK).map(k=>opt(k,DK[k],'id')).join('')}</select><input id="ad_f" type="file" accept="image/*,application/pdf">${ab('appAdd',x.id,'Add document','btn o w')}`:'';
   const reply=!isL&&x.status=='more_info'?`<h3>Reply to the owner</h3><textarea id="ad_n" rows="2" maxlength="500" placeholder="What you have added or want to say"></textarea>${ab('appReply',x.id,'Send reply','btn w')}`:'';
   const decide=isL&&live?`<h3>Your decision</h3><div class="row">${ab('appOk',x.id,'Approve')}${ab('appMore',x.id,'Ask for more','btn o')}${ab('appNo',x.id,'Decline','btn o')}</div><p class="mu" style="font-size:12px">Nesta does not check these documents. Compare the ID with the person and call them before you hand over keys. Please do not share the documents with anyone else.</p>`:'';
   const next=isL&&x.status=='approved'?`<div class="note"><b>Approved.</b> Next, open Deal rooms and create the tenancy agreement for this renter.</div><button class="btn w" onclick="roomsM()">🤝 Open deal rooms</button>`:'';
   openF('📝 Application',`<p class="mu" style="margin-top:0">${esc(li?.title||'Home')}</p><div class="note"><b>${esc(APST[x.status]||x.status)}</b>${x.decision_note?'<br>'+esc(x.decision_note):''}</div>${next}
-  <h3>${isL?'Applicant':'Your details'}</h3>${kv('Name',x.full_name)}${kv('Phone',x.phone)}${kv('Work',EMPL[x.employment])}${kv('Employer',x.employer)}${kv('Job title',x.job_title)}${kv('Monthly income',INCB[x.income_band])}${kv('Wants to move in',x.move_in?dayY(x.move_in):'')}${kv('People',x.occupants)}${kv('Pet',x.pets?'Yes':'No')}${kv('Lives now at',x.current_address)}${kv('Reason for moving',x.reason)}${x.note?`<p style="margin:10px 0 0"><span class="mu">Note:</span> ${esc(x.note)}</p>`:''}
-  <h3>Previous landlord</h3>${prev}<h3>Documents</h3>${docs}${addDoc}${reply}${decide}
+  <h3>${isL?'Applicant':'Your details'}</h3>${isL?kycTag(ap):''}${kv('Name',x.full_name)}${kv('Phone',x.phone)}${kv('Work',EMPL[x.employment])}${kv('Employer',x.employer)}${kv('Job title',x.job_title)}${kv('Monthly income',INCB[x.income_band])}${kv('Wants to move in',x.move_in?dayY(x.move_in):'')}${kv('People',x.occupants)}${kv('Pet',x.pets?'Yes':'No')}${kv('Lives now at',x.current_address)}${kv('Reason for moving',x.reason)}${kv('ID they will show',IDT[x.id_type])}${kv('Years at this job',x.years_at_job)}${x.note?`<p style="margin:10px 0 0"><span class="mu">Note:</span> ${esc(x.note)}</p>`:''}
+  <h3>Previous landlord</h3>${prev}${gk}<h3>Documents</h3>${docs}${!isL&&APPDOC.length?ab('appClear',x.id,'Delete all my documents','btn o sm'):''}${addDoc}${reply}${decide}
   ${isL?`<button class="btn o w" style="margin-top:8px" onclick="inbox(${Number(x.listing_id)})">💬 Message the applicant</button>`:''}
   ${!isL&&['submitted','more_info','approved'].includes(x.status)?ab('appWith',x.id,'Withdraw my application','btn o w'):''}`,()=>appsM());
 }
