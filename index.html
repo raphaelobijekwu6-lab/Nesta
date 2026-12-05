@@ -275,6 +275,7 @@ details summary{cursor:pointer;padding:6px 0}
 .hday{align-self:center;font-size:12px;color:var(--mu);margin:6px 0}
 .hcin{position:sticky;bottom:0;display:flex;gap:8px;align-items:flex-end;background:var(--bg);padding:8px 0;border-top:1px solid var(--br)}.hcin textarea{flex:1;resize:none;margin:0}.hcin .btn{width:auto;margin:0}
 .tphs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.tph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.calm{margin:8px 0}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:12px;text-align:center;margin-top:4px}.cal i{font-style:normal;color:var(--mu);font-size:11px}.cal span{padding:5px 0;border-radius:6px}.cal span.x{background:var(--br);color:var(--mu);text-decoration:line-through}.cal span.p{color:var(--mu);opacity:.5}
 </style>
 </head>
 <body>
@@ -348,7 +349,7 @@ async function setUser(u){
   }
   $('acb').textContent=prof?'👤 '+prof.name.split(' ')[0]:'Sign in';
   $('msgb').style.display=me?'inline-block':'none';
-  if(me){await loadChat();startRT();escCheck();leadPing();vaultPing();ssLoad();rentPing();refPing();appPing();huntPing();huntBoot()}else{RENTN=0;RENTSEEN=false;REFN=0;REFSEEN2=false;APPN=0;APPSEEN=false;HUNTN=0;HUNTSEEN=false;HUNTS=[];huntStop();SS=[];SSN=0;ssBadge();stopRT();TH=[];MG=[];RD={};updBadge()}
+  if(me){await loadChat();startRT();escCheck();leadPing();vaultPing();ssLoad();rentPing();refPing();appPing();huntPing();stayPing();huntBoot()}else{STN=0;STSEEN=false;RENTN=0;RENTSEEN=false;REFN=0;REFSEEN2=false;APPN=0;APPSEEN=false;HUNTN=0;HUNTSEEN=false;HUNTS=[];huntStop();SS=[];SSN=0;ssBadge();stopRT();TH=[];MG=[];RD={};updBadge()}
   render();
 }
 async function loadAll(){
@@ -448,7 +449,7 @@ function openR(h){
 }
 function accM(){
   const v=prof?.verified;
-  openR(`<h2>${esc(prof?.name)}</h2><p class="mu">${ROLE[prof?.role]||''} ${v?'<b class="ok">✔ Verified</b>':''}</p><button class="btn w" onclick="inbox()">💬 Messages</button><button class="btn o w" onclick="profileM('${me.id}')">👤 My profile &amp; tools${(LEADN+VAULTN+APPN)?` (${LEADN+VAULTN+APPN} new)`:''}</button><button class="btn o w" onclick="payM()">💼 ${['agent','inspector'].includes(prof?.role)?'Escrow Payments':'Secure payments'}</button><button class="btn o w" onclick="inspM()">📅 My inspections</button>${['buyer','inspector'].includes(prof?.role)?'<button class="btn o w" data-act="appsM" data-id="0">📝 My applications</button>':''}${['buyer','inspector'].includes(prof?.role)?`<button class="btn o w" data-act="huntsM" data-id="0">👥 House hunts${HUNTN?` (${HUNTN} new)`:''}</button>`:''}<button class="btn o w" data-act="tenM" data-id="0">🏠 Tenancies &amp; rent${RENTN?` (${RENTN})`:''}</button>${prof?.role=='agent'?'<button class="btn o w" onclick="credM()">📜 Licences &amp; credentials</button>':''}${prof?.role=='agent'?`<button class="btn o w" data-act="refM" data-id="0">🤝 Co-agent referrals${REFN?` (${REFN})`:''}</button>`:''}${prof?.role=='inspector'?'<button class="btn o w" onclick="myReqs()">🛠 Inspection jobs</button>':''}${prof?.role!='buyer'&&!(prof?.kyc_level>=1)?'<button class="btn w" onclick="kycM()">🪪 Get verified</button>':''}<button class="btn o w" onclick="settingsM()">⚙️ Settings</button><button class="btn o w" onclick="careM()">🛟 Customer care</button>${isAdm?'<button class="btn w" onclick="adminM()">🛠 Admin</button>':''}<button class="btn o w" onclick="out()">Sign out</button><p class="mu" style="font-size:11px;text-align:center;margin:12px 0 0">Nesta build 28 Nov 2026</p>`);
+  openR(`<h2>${esc(prof?.name)}</h2><p class="mu">${ROLE[prof?.role]||''} ${v?'<b class="ok">✔ Verified</b>':''}</p><button class="btn w" onclick="inbox()">💬 Messages</button><button class="btn o w" onclick="profileM('${me.id}')">👤 My profile &amp; tools${(LEADN+VAULTN+APPN)?` (${LEADN+VAULTN+APPN} new)`:''}</button><button class="btn o w" onclick="payM()">💼 ${['agent','inspector'].includes(prof?.role)?'Escrow Payments':'Secure payments'}</button><button class="btn o w" onclick="inspM()">📅 My inspections</button>${['buyer','inspector'].includes(prof?.role)?'<button class="btn o w" data-act="appsM" data-id="0">📝 My applications</button>':''}${['buyer','inspector'].includes(prof?.role)?`<button class="btn o w" data-act="huntsM" data-id="0">👥 House hunts${HUNTN?` (${HUNTN} new)`:''}</button>`:''}${['buyer','inspector'].includes(prof?.role)?`<button class="btn o w" data-act="staysM" data-id="0">🏨 My stays${STN?` (${STN})`:''}</button>`:''}<button class="btn o w" data-act="tenM" data-id="0">🏠 Tenancies &amp; rent${RENTN?` (${RENTN})`:''}</button>${prof?.role=='agent'?'<button class="btn o w" onclick="credM()">📜 Licences &amp; credentials</button>':''}${prof?.role=='agent'?`<button class="btn o w" data-act="refM" data-id="0">🤝 Co-agent referrals${REFN?` (${REFN})`:''}</button>`:''}${prof?.role=='inspector'?'<button class="btn o w" onclick="myReqs()">🛠 Inspection jobs</button>':''}${prof?.role!='buyer'&&!(prof?.kyc_level>=1)?'<button class="btn w" onclick="kycM()">🪪 Get verified</button>':''}<button class="btn o w" onclick="settingsM()">⚙️ Settings</button><button class="btn o w" onclick="careM()">🛟 Customer care</button>${isAdm?'<button class="btn w" onclick="adminM()">🛠 Admin</button>':''}<button class="btn o w" onclick="out()">Sign out</button><p class="mu" style="font-size:11px;text-align:center;margin:12px 0 0">Nesta build 28 Nov 2026</p>`);
 }
 async function out(){await sb.auth.signOut();closeM()}
 function verM(){
@@ -491,8 +492,8 @@ function show(id){
    <div><b>${esc(l.title)}</b></div>
    <div class="mu">📍 ${l.area?esc(l.area)+', ':''}${esc(l.city)} · ${ago}</div>
    <div style="margin-top:10px"><span class="chip">${esc(l.type)}</span>${l.title_doc?`<span class="chip">📄 ${esc(l.title_doc)}</span>`:''}${v>=1?'<span class="chip">✔ Verified lister</span>':''}</div>
-   ${dupBox(l)}${qBox(l)}${escFlagNote(l)}${feesBlk(l)}${applyBlk(l)}${huntBlk(l)}${l.direct_owner&&l.mode=='rent'&&!(Number(l.agency_fee)>0)?'<div class="note" style="background:#D8F0F4;color:#0E5566">🏠 Direct from owner: <b>no agency fee</b></div>':''}<div class="sec"><h3>About this property</h3><div class="abt" id="abt">${esc(l.description||'No description yet.')}</div>${(l.description||'').length>220?'<a class="mu" style="cursor:pointer;text-decoration:underline" onclick="$(\'abt\').classList.toggle(\'open\');this.remove()">Show more</a>':''}</div>
-   <div class="sec"><h3>Facts &amp; features</h3><div class="facts">${fact('Type',l.type)}${fact('Style',DWL_LONG[l.dwelling])}${l.mode=='rent'?fact('Let type',l.rent_term=='short'?'Short-let (per night)':'Long-term (per year)'):''}${fact('Electricity',BAND[l.power_band])}${fact('Bedrooms',l.beds)}${fact('Bathrooms',l.baths)}${fact('Size',l.size_sqm?l.size_sqm+' sqm':'')}${fact('Price per sqm',sqmP)}${fact('Title document',l.title_doc)}${fact('Listing',MODE[l.mode])}${fact('State',l.city)}${fact('Address',l.address_line)}${fact('Agency fee',agencyTxt(l))}${fact('Listed by',OWN_SHORT[l.ownership_status]||'')}</div>${(l.features||[]).length?`<div style="margin-top:12px">${l.features.map(f=>`<span class="chip">✓ ${esc(f)}</span>`).join('')}</div>`:''}</div>
+   ${dupBox(l)}${qBox(l)}${escFlagNote(l)}${feesBlk(l)}${applyBlk(l)}${stayBlk(l)}${huntBlk(l)}${l.direct_owner&&l.mode=='rent'&&!(Number(l.agency_fee)>0)?'<div class="note" style="background:#D8F0F4;color:#0E5566">🏠 Direct from owner: <b>no agency fee</b></div>':''}<div class="sec"><h3>About this property</h3><div class="abt" id="abt">${esc(l.description||'No description yet.')}</div>${(l.description||'').length>220?'<a class="mu" style="cursor:pointer;text-decoration:underline" onclick="$(\'abt\').classList.toggle(\'open\');this.remove()">Show more</a>':''}</div>
+   <div class="sec"><h3>Facts &amp; features</h3><div class="facts">${fact('Type',l.type)}${fact('Style',DWL_LONG[l.dwelling])}${l.mode=='rent'?fact('Let type',l.rent_term=='short'?'Short-let (per night)':'Long-term (per year)'):''}${fact('Electricity',BAND[l.power_band])}${l.rent_term=='short'?fact('Guests',l.max_guests?'Up to '+l.max_guests:'')+fact('Check-in',hrLbl(l.checkin_time||'14:00'))+fact('Check-out',hrLbl(l.checkout_time||'11:00')):''}${fact('Bedrooms',l.beds)}${fact('Bathrooms',l.baths)}${fact('Size',l.size_sqm?l.size_sqm+' sqm':'')}${fact('Price per sqm',sqmP)}${fact('Title document',l.title_doc)}${fact('Listing',MODE[l.mode])}${fact('State',l.city)}${fact('Address',l.address_line)}${fact('Agency fee',agencyTxt(l))}${fact('Listed by',OWN_SHORT[l.ownership_status]||'')}</div>${(l.features||[]).length?`<div style="margin-top:12px">${l.features.map(f=>`<span class="chip">✓ ${esc(f)}</span>`).join('')}</div>`:''}</div>
    ${flip}
    ${pay&&l.mode=='buy'?pay:''}
    <div class="sec" id="vaultbox"></div>
@@ -502,10 +503,10 @@ function show(id){
    <div class="sec"><div class="note" style="margin:0"><b>🔎 Book an inspection · fixed fee ${N(inspFee(l))}</b><br>A local inspector visits and sends you photos, video and a report. <span class="chip">🔒 Protected by Nesta Escrow</span><br><span class="mu" style="font-size:13px">The inspector is only paid after you confirm.</span><button class="btn w" onclick="bookM(${l.id})">Book Inspection</button></div></div>
    ${sim.length?`<div class="sec"><h3>Similar homes</h3><div class="sim">${sim.map(x=>{const m=(x.media||[]).find(q=>q.kind=='image');return `<div class="sc" onclick="show(${x.id})"><div class="im"${m?` style="background-image:url('${mu(m.path)}')"`:''}></div><div class="tx"><b>${N(x.price)}</b><br><span class="mu">${esc(x.title.slice(0,32))}<br>${esc(x.city)}</span></div></div>`}).join('')}</div></div>`:''}
    <div class="sec"><div class="safe"><b>Stay safe.</b> Never send money before you have inspected the property and checked the documents. Nesta never asks for payment in chat.</div><p class="c mu"><a style="cursor:pointer;text-decoration:underline" onclick="reportL(${l.id})">⚠ Report this listing</a></p></div>
-  </div>`,own?`<button class="btn o" onclick="inbox(${l.id})">💬 Messages${unrForListing(l.id)?' ('+unrForListing(l.id)+' new)':''}</button><button class="btn" onclick="editL(${l.id})">✏️ Edit listing</button>`:isGone(l)?`<div class="mu c" style="flex:1;padding:10px 0"><b>${l.status=='sold'?'Sold':'Rented'}</b> · no longer available</div><button class="btn" onclick="chat(${l.id})">💬 Message the lister</button>`:escOK(l)?`<div class="ctc"><button class="btn pay" onclick="escM(${l.id})">🔒 Pay Agency Fee Securely<small style="display:block;font-weight:400;font-size:11px;opacity:.9;margin-top:2px">Protected by Nesta Escrow</small></button><button class="btn o sm" onclick="bookM(${l.id})">Book Inspection</button></div>`:dealOK(l)?`<div class="ctc"><button class="btn pay" onclick="dealM(${l.id},'${l.owner_id}','pay')">🔒 Pay Securely with Nesta Escrow<small style="display:block;font-weight:400;font-size:11px;opacity:.9;margin-top:2px">Protected by Nesta Escrow</small></button><div class="row"><button class="btn o sm" onclick="bookM(${l.id})">🔎 Book Inspection</button><button class="btn o sm" onclick="chat(${l.id})">💬 Chat</button></div></div>`:`<button class="btn o" onclick="bookM(${l.id})">🔎 Book inspection</button><button class="btn" onclick="chat(${l.id})">💬 Chat with ${esc((p.name||'agent').split(' ')[0])}</button>`);
+  </div>`,own?`<button class="btn o" onclick="inbox(${l.id})">💬 Messages${unrForListing(l.id)?' ('+unrForListing(l.id)+' new)':''}</button><button class="btn" onclick="editL(${l.id})">✏️ Edit listing</button>`:isGone(l)?`<div class="mu c" style="flex:1;padding:10px 0"><b>${l.status=='sold'?'Sold':'Rented'}</b> · no longer available</div><button class="btn" onclick="chat(${l.id})">💬 Message the lister</button>`:l.mode=='rent'&&l.rent_term=='short'?`<button class="btn" onclick="stGo()">🏨 Book your stay</button><button class="btn o" onclick="chat(${l.id})">💬 Ask the host</button>`:escOK(l)?`<div class="ctc"><button class="btn pay" onclick="escM(${l.id})">🔒 Pay Agency Fee Securely<small style="display:block;font-weight:400;font-size:11px;opacity:.9;margin-top:2px">Protected by Nesta Escrow</small></button><button class="btn o sm" onclick="bookM(${l.id})">Book Inspection</button></div>`:dealOK(l)?`<div class="ctc"><button class="btn pay" onclick="dealM(${l.id},'${l.owner_id}','pay')">🔒 Pay Securely with Nesta Escrow<small style="display:block;font-weight:400;font-size:11px;opacity:.9;margin-top:2px">Protected by Nesta Escrow</small></button><div class="row"><button class="btn o sm" onclick="bookM(${l.id})">🔎 Book Inspection</button><button class="btn o sm" onclick="chat(${l.id})">💬 Chat</button></div></div>`:`<button class="btn o" onclick="bookM(${l.id})">🔎 Book inspection</button><button class="btn" onclick="chat(${l.id})">💬 Chat with ${esc((p.name||'agent').split(' ')[0])}</button>`);
   if(me&&!own&&!VL[l.id]){VL[l.id]=1;sb.rpc('view_log',{lid:l.id}).then(()=>{},()=>{})}
   if(!own&&!VB[l.id]){VB[l.id]=1;let seen=false;try{seen=sessionStorage.getItem('vb'+l.id);sessionStorage.setItem('vb'+l.id,'1')}catch(e){}if(!seen)sb.rpc('view_bump',{lid:l.id}).then(()=>{},()=>{})}
-  setTimeout(()=>{initDMap(l);if($('mpay'))calcPay(l.price);loadPH(l);if($('ownbox'))loadOwnProof(l);if($('vaultbox'))loadVault(l)},80);
+  setTimeout(()=>{if(l.mode=='rent'&&l.rent_term=='short')stLoad(l);initDMap(l);if($('mpay'))calcPay(l.price);loadPH(l);if($('ownbox'))loadOwnProof(l);if($('vaultbox'))loadVault(l)},80);
 }
 async function del(id){
   if(!confirm('Delete this listing?'))return;
@@ -520,7 +521,7 @@ function postM(l){
   const ll=prof.role=='landlord',elig=(prof.role=='agent'&&(prof.kyc_level||0)>=2)||(ll&&(prof.kyc_level||0)>=1);
   const OS=ll?[['owner','I am the owner'],['family','Family property. I have the family’s authority to list it'],['developer','Developer or company selling its own units']]:[['mandate','I am an agent. I have the owner’s written authority'],['developer','Developer or company selling its own units']];
   openM(`<h2>${l?'Edit listing':'List a property'}</h2><div class="wz"><i id="wz1"></i><i id="wz2"></i><i id="wz3"></i><i id="wz4"></i></div><p class="mu" id="wzt" style="margin:0 0 8px"></p>
-  <div class="stp" id="st1"><div class="row"><select id="pm" onchange="rfToggle();dkRender()"><option value="buy">For sale</option><option value="rent">For rent</option><option value="flip">Flip deal</option></select><select id="py">${['Flat','House','Duplex','Land'].map(t=>`<option>${t}</option>`).join('')}</select></div><select id="pdw"><option value="">Style of home (optional)</option>${Object.keys(DWL_LONG).map(k=>`<option value="${k}">${DWL_LONG[k]}</option>`).join('')}</select><select id="prt" style="display:none" onchange="rfToggle()"><option value="long">Long-term rent (paid per year)</option><option value="short">Short-let (paid per night)</option></select><select id="ppb"><option value="">Electricity band (optional)</option>${Object.keys(BAND).map(k=>`<option value="${k}">${BAND[k]}</option>`).join('')}</select><input id="pt" placeholder="Title e.g. 3-bed flat, Lekki"><input id="pp" type="number" placeholder="Price ₦" oninput="mvPrev()"><div class="row"><input id="pb" type="number" placeholder="Bedrooms"><input id="pba" type="number" placeholder="Bathrooms"></div><input id="psq" type="number" placeholder="Size (sqm)"><div class="row"><select id="pc" onchange="pcCity()">${stOpts()}</select><input id="pa" placeholder="Area / neighbourhood *"></div><input id="pad" maxlength="120" placeholder="Street or estate (optional, shown to buyers)"></div>
+  <div class="stp" id="st1"><div class="row"><select id="pm" onchange="rfToggle();dkRender()"><option value="buy">For sale</option><option value="rent">For rent</option><option value="flip">Flip deal</option></select><select id="py">${['Flat','House','Duplex','Land'].map(t=>`<option>${t}</option>`).join('')}</select></div><select id="pdw"><option value="">Style of home (optional)</option>${Object.keys(DWL_LONG).map(k=>`<option value="${k}">${DWL_LONG[k]}</option>`).join('')}</select><select id="prt" style="display:none" onchange="rfToggle()"><option value="long">Long-term rent (paid per year)</option><option value="short">Short-let (paid per night)</option></select><select id="ppb"><option value="">Electricity band (optional)</option>${Object.keys(BAND).map(k=>`<option value="${k}">${BAND[k]}</option>`).join('')}</select>${stFormHTML()}<input id="pt" placeholder="Title e.g. 3-bed flat, Lekki"><input id="pp" type="number" placeholder="Price ₦" oninput="mvPrev()"><div class="row"><input id="pb" type="number" placeholder="Bedrooms"><input id="pba" type="number" placeholder="Bathrooms"></div><input id="psq" type="number" placeholder="Size (sqm)"><div class="row"><select id="pc" onchange="pcCity()">${stOpts()}</select><input id="pa" placeholder="Area / neighbourhood *"></div><input id="pad" maxlength="120" placeholder="Street or estate (optional, shown to buyers)"></div>
   <div class="stp" id="st2" style="display:none"><p class="mu" style="margin-top:0"><b>Tap the map or drag the pin to the exact property.</b> This is required. Listings with an exact pin are shown higher.</p><div id="pmap"></div><button class="btn o w" onclick="geo()">📍 Use my current location</button><p id="pg" class="mu">The pin is not set yet.</p><input id="ptr" maxlength="60" placeholder="Document reference (C of O or survey plan number), optional"><p class="mu" style="font-size:12px;margin:0">Helps Nesta spot the same plot listed twice. It is saved as a one-way code, so nobody can read the number.</p></div>
   <div class="stp" id="st3" style="display:none"><label class="mu"><b>Who is listing this property? *</b></label><select id="pos" onchange="posChg()"><option value="">Choose…</option>${OS.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select>${ll?'<input type="checkbox" id="pown" style="display:none">':''}<label class="ownck" id="pmdw" style="display:none"><input type="checkbox" id="pmd"> I confirm I have the owner’s <b>written authority</b> to list this property and can show it on request.</label>
   <div id="rf" style="display:none"><label class="mu"><b>Move-in fees</b>. Shown to tenants as the Total Move-in Cost. Leave blank for fees you do not charge.</label><div class="row3"><input id="ffa" type="number" placeholder="Agency fee ₦" oninput="mvPrev()"><input id="ffg" type="number" placeholder="Agreement fee ₦" oninput="mvPrev()"><input id="ffc" type="number" placeholder="Caution fee ₦" oninput="mvPrev()"></div><button class="btn o w" onclick="suggestFees()">Use common fees (10% agency + 10% agreement)</button><div class="note" id="mvp"></div></div>
@@ -576,6 +577,12 @@ async function post(){
     if($('pdw').value)row.dwelling=$('pdw').value;else if(EDIT&&EDIT.dwelling)row.dwelling=null;
     if($('pm').value=='rent'&&$('prt').value=='short')row.rent_term='short';else if(EDIT&&EDIT.rent_term=='short')row.rent_term='long';
     if($('ppb').value)row.power_band=$('ppb').value;else if(EDIT&&EDIT.power_band)row.power_band=null;
+    if($('pm').value=='rent'&&$('prt').value=='short'){
+      row.cleaning_fee=parseFloat($('scf').value)||null;row.caution_fee=parseFloat($('scc').value)||null;
+      row.min_nights=Math.max(1,Math.min(90,parseInt($('smn').value,10)||1));row.max_guests=parseInt($('smg').value,10)||null;
+      row.checkin_time=$('sci').value||null;row.checkout_time=$('sco').value||null;row.cancel_policy=$('scp').value;
+      row.instant_book=$('sib').checked;row.pay_online=$('spo').checked;row.house_rules=$('shr').value.trim().slice(0,600)||null;
+    }
     const th=await hashRef($('ptr').value);if(th)row.title_ref=th;
     const dc=await sb.rpc('dup_check',{p_city:city,p_type:$('py').value,p_mode:$('pm').value,p_price:price,p_area:$('pa').value.trim()||null,p_lat:c[0],p_lng:c[1],p_pin:true,p_ref:th||(EDIT?EDIT.title_ref:null)||null,p_exclude:EDIT?EDIT.id:null});
     if(!dc.error&&dc.data&&dc.data.length&&!confirm('⚠ A similar property is already listed on Nesta:\n\n'+dc.data.slice(0,3).map(d=>'• '+d.title+' ('+d.reason+')').join('\n')+'\n\nIf you have the owner’s authority you can continue. Buyers will see a “similar property” alert on both listings until Nesta reviews it. Continue?'))throw new Error('Publishing cancelled.');
@@ -1220,6 +1227,7 @@ function fillForm(l){
   document.querySelectorAll('.fc input').forEach(i=>i.checked=(l.features||[]).includes(i.value));
   if($('pown'))$('pown').checked=!!l.direct_owner;
   $('pdw').value=l.dwelling||'';$('prt').value=l.rent_term||'long';$('ppb').value=l.power_band||'';
+  $('scf').value=l.cleaning_fee||'';$('scc').value=l.rent_term=='short'?(l.caution_fee||''):'';$('smn').value=l.min_nights||1;$('smg').value=l.max_guests||'';$('sci').value=l.checkin_time||'14:00';$('sco').value=l.checkout_time||'11:00';$('scp').value=l.cancel_policy||'flexible';$('sib').checked=!!l.instant_book;$('spo').checked=l.pay_online!==false;$('shr').value=l.house_rules||'';
   fillNew(l);renderEM();rfToggle();
 }
 function renderEM(){
@@ -1277,7 +1285,7 @@ const ESC_NAME='Nesta Escrow',ESC_DAYS=7;
 const EST={proposed:'📨 Awaiting acceptance',awaiting_payment:'⏳ Awaiting payment',held:'🔒 Funds held',released:'✔ Released',refunded:'↩ Refunded',disputed:'⚠ Disputed',declined:'✖ Declined',cancelled:'✖ Cancelled'};
 const feeItems=l=>[['Agency fee',l.agency_fee],['Agreement fee',l.agreement_fee],['Caution fee',l.caution_fee]].filter(x=>x[1]>0);
 const dealOK=l=>!isGone(l)&&l.escrow_ready&&['agent','landlord'].includes(l.profiles?.role)&&lvl(l.profiles)>=2&&!(me&&l.owner_id==me.id);
-const escOK=l=>l.mode=='rent'&&!isGone(l)&&l.escrow_ready&&feeItems(l).length>0&&((l.profiles?.role=='agent'&&lvl(l.profiles)>=2)||(l.direct_owner&&lvl(l.profiles)>=1))&&!(me&&l.owner_id==me.id);
+const escOK=l=>l.mode=='rent'&&l.rent_term!='short'&&!isGone(l)&&l.escrow_ready&&feeItems(l).length>0&&((l.profiles?.role=='agent'&&lvl(l.profiles)>=2)||(l.direct_owner&&lvl(l.profiles)>=1))&&!(me&&l.owner_id==me.id);
 function feesBlk(l){
   if(l.mode!='rent'||l.rent_term=='short')return '';
   const m=mvCost(l),row=(a,b,sub)=>`<div class="mvr"><span>${a}${sub?`<small>${sub}</small>`:''}</span><b>${b}</b></div>`;
@@ -1328,8 +1336,8 @@ async function payM(){
   openF(payee?'💼 Escrow Payments':'💼 Secure payments',`<p class="mu" style="margin-top:0">${payee?'Escrow protects both you and your clients. Funds are released once the payer confirms.':'Your money is protected until you confirm.'}</p><div class="tabs" style="margin-top:0">${chips}</div>${error?`<p class="er">${esc(error.message)}</p>`:f.length?f.map(e=>escCard(e,nm)).join(''):E.length?'<p class="mu">No payments in this filter.</p>':payee?'<p class="mu">No escrow payments yet. When a client pays through Nesta, it will appear here.</p>':'<p class="mu">No secure payments yet. When you pay through Nesta, it will appear here.</p>'}`,accM);
 }
 function escCard(e,nm){
-  const mine=e.client_id==me.id,ins=e.kind=='inspection',deal=e.kind=='deal',tk=e.kind=='caution'||e.kind=='rent',iProp=e.proposed_by==me.id;
-  const who=ins?'Inspector':deal?'Receiver':tk?'Landlord':'Agent';
+  const mine=e.client_id==me.id,ins=e.kind=='inspection',deal=e.kind=='deal',tk=e.kind=='caution'||e.kind=='rent',st=e.kind=='stay'||e.kind=='stay_caution',iProp=e.proposed_by==me.id;
+  const who=ins?'Inspector':deal?'Receiver':tk?'Landlord':st?'Host':'Agent';
   const other=esc((mine?nm[e.agent_id]:nm[e.client_id])||(ins?'to be assigned':'the other person'));
   const soon=e.status=='held'&&e.release_after&&new Date(e.release_after)-Date.now()<48*36e5;
   const terms=deal?`<p class="mu" style="margin:6px 0 0">${esc(e.description||'')}<br><b>${e.release_days?'Auto-release '+e.release_days+' days after payment if there is no response.':'No automatic release: the payer must confirm.'}</b></p>`:'';
@@ -1341,13 +1349,13 @@ function escCard(e,nm){
     act=mine?`<button class="btn pay w" onclick="escPayM(${e.id})">Pay ${N(e.total)} Securely</button><button class="btn o w" onclick="escRespond(${e.id},'cancel')">Cancel</button>`
       :`<p class="mu"><b>Waiting for ${other} to pay.</b></p><button class="btn o w" onclick="escRespond(${e.id},'cancel')">Cancel request</button>`;
   }else if(e.status=='held'){
-    act=mine?`${soon?`<p style="color:#b45309"><b>⚠ Funds will be released to the ${who.toLowerCase()} on ${dayS(e.release_after)} unless you respond.</b></p>`:''}<p><b>${ins?'Has the inspection been completed? Are you satisfied with the inspector?':deal?'Has everything agreed for this payment been done? Are you satisfied to release the funds?':tk?(e.kind=='caution'?'Does the home match what you were promised? Confirm your move-in on the tenancy page, or report a problem.':'Is everything fine with the home this payment is for? It is released to the landlord on its due date unless you report a problem.'):'Have you completed the inspection / discussion with the agent? Are you satisfied to proceed?'}</b></p><div class="row"><button class="btn" onclick="escRelease(${e.id})">Yes, Release Funds to ${who}</button><button class="btn o" onclick="escDispute(${e.id})">No, I have a problem</button></div><p class="mu">${e.release_after?'If you do not respond, funds are released automatically on '+dayS(e.release_after)+'.':'There is no automatic release. Funds stay held until you confirm, or Nesta decides a dispute.'}</p>`
+    act=e.kind=='stay_caution'?`<p class="mu"><b>${mine?'Your refundable caution deposit.':'The guest’s caution deposit.'}</b> It is refunded to the guest on ${dayS(e.release_after)} unless the host reports damage.</p>`:mine?`${soon?`<p style="color:#b45309"><b>⚠ Funds will be released to the ${who.toLowerCase()} on ${dayS(e.release_after)} unless you respond.</b></p>`:''}<p><b>${ins?'Has the inspection been completed? Are you satisfied with the inspector?':deal?'Has everything agreed for this payment been done? Are you satisfied to release the funds?':tk?(e.kind=='caution'?'Does the home match what you were promised? Confirm your move-in on the tenancy page, or report a problem.':'Is everything fine with the home this payment is for? It is released to the landlord on its due date unless you report a problem.'):st?'Is your stay going well? The payment goes to the host the day after check-in unless you report a problem.':'Have you completed the inspection / discussion with the agent? Are you satisfied to proceed?'}</b></p><div class="row"><button class="btn" onclick="escRelease(${e.id})">Yes, Release Funds to ${who}</button><button class="btn o" onclick="escDispute(${e.id})">No, I have a problem</button></div><p class="mu">${e.release_after?'If you do not respond, funds are released automatically on '+dayS(e.release_after)+'.':'There is no automatic release. Funds stay held until you confirm, or Nesta decides a dispute.'}</p>`
       :`<p class="mu"><b>Waiting for client confirmation.</b> You cannot release these funds yourself. ${e.release_after?'They are paid out when the payer confirms, or automatically on '+dayS(e.release_after)+'.':'They are paid out when the payer confirms, or when Nesta decides a dispute.'}</p>`;
   }else if(e.status=='released'){
     act=mine?`<p class="mu">Released. The ${who.toLowerCase()} receives the money within 24 hours.</p>`:`<p class="mu"><b>Released on ${dayS(e.released_at)}.</b>${e.auto_released?' (automatic release)':''}</p>`;
   }else if(e.status=='refunded')act=`<p class="mu"><b>Refunded to the payer on ${dayS(e.released_at)}.</b></p>`;
   else if(e.status=='disputed')act=`<p class="er">Dispute: ${esc(e.dispute_reason||'')}. Nesta will review and contact you.</p>`;
-  return `<div class="note"><b>${esc(e.title)}</b>${ins?' <span class="chip">Inspection</span>':deal?' <span class="chip">Escrow deal</span>':tk?' <span class="chip">'+(e.kind=='caution'?'Caution deposit':'Rent')+'</span>':''}<div class="facts" style="margin:8px 0"><div><span>${mine?who:(deal?'Payer':'Client')}</span><b>${other}</b></div><div><span>${mine?'You pay':'You receive'}</span><b>${N(e.total)}</b></div><div><span>Date</span><b>${dayS(e.paid_at||e.created_at)}</b></div><div><span>Status</span><b>${EST[e.status]||esc(e.status)}${e.mode=='test'?' · 🧪':''}</b></div></div>${terms}${act}${e.tenancy_id?`<div class="row" style="margin-top:8px">${ab('tnView',e.tenancy_id,'Open the tenancy','btn o sm')}</div>`:''}${e.admin_note?`<p class="mu">Nesta note: ${esc(e.admin_note)}</p>`:''}</div>`;
+  return `<div class="note"><b>${esc(e.title)}</b>${ins?' <span class="chip">Inspection</span>':deal?' <span class="chip">Escrow deal</span>':tk?' <span class="chip">'+(e.kind=='caution'?'Caution deposit':'Rent')+'</span>':st?' <span class="chip">'+(e.kind=='stay'?'Stay payment':'Caution (refundable)')+'</span>':''}<div class="facts" style="margin:8px 0"><div><span>${mine?who:(deal?'Payer':'Client')}</span><b>${other}</b></div><div><span>${mine?'You pay':'You receive'}</span><b>${N(e.total)}</b></div><div><span>Date</span><b>${dayS(e.paid_at||e.created_at)}</b></div><div><span>Status</span><b>${EST[e.status]||esc(e.status)}${e.mode=='test'?' · 🧪':''}</b></div></div>${terms}${act}${e.booking_id?`<div class="row" style="margin-top:8px">${ab('stayOpen',e.booking_id,'Open the booking','btn o sm')}</div>`:''}${e.tenancy_id?`<div class="row" style="margin-top:8px">${ab('tnView',e.tenancy_id,'Open the tenancy','btn o sm')}</div>`:''}${e.admin_note?`<p class="mu">Nesta note: ${esc(e.admin_note)}</p>`:''}</div>`;
 }
 function escRelease(id){
   openM(`<h2>Release the funds?</h2><p>Are you satisfied with the agent and ready to proceed? Releasing the funds means the agent gets paid.</p><button class="btn w" onclick="escDoRelease(${id})">Yes, Release Funds</button><button class="btn o w" onclick="payM()">Cancel</button><p id="er" class="er"></p>`);
@@ -1407,7 +1415,7 @@ const fee=id=>($('pm').value=='rent'&&$('prt').value!='short')?(parseFloat($(id)
 function rfToggle(){
   const m=$('pm').value,r=m=='rent',ow=!!$('pown')?.checked;
   const sh=r&&$('prt').value=='short';$('prt').style.display=r?'':'none';
-  $('rf').style.display=(r&&!sh)?'':'none';
+  $('rf').style.display=(r&&!sh)?'':'none';if($('stf'))$('stf').style.display=sh?'':'none';
   if($('sf'))$('sf').style.display=(!r&&!ow)?'':'none';
   if($('flipf'))$('flipf').style.display=m=='flip'?'':'none';
   $('pp').placeholder=sh?'Price per night ₦':r?'Annual rent ₦':'Price ₦';
@@ -2414,6 +2422,7 @@ function toolsHTML(p){
   const add=(ic,title,desc,call,badge)=>t.push(`<button type="button" ${call}><span class="ti">${ic}</span><span class="tx"><b>${title}</b><small>${desc}</small></span>${badge?`<span class="tc">${badge}</span>`:''}</button>`);
   add('🤝','Deal rooms','Private room with each client for payments, notes and agreements','onclick="roomsM()"');
   if(['agent','landlord'].includes(r))add('📝','Rental applications','Review renters who applied, with their documents','data-act="appsM" data-id="0"',APPN?APPN+' new':'');
+  add('🏨','Stays and short-lets','Booking requests, your stays and your calendar','data-act="staysM" data-id="0"',STN?STN+' new':'');
   add('👥','House hunts','Search for a home together with family or friends',' data-act="huntsM" data-id="0"',HUNTN?HUNTN+' new':'');
   if(r!='buyer')add('📈','Client activity','See who is active and interested in your homes','onclick="leadsM()"',LEADN?LEADN+' hot':'');
   if(['agent','landlord'].includes(r))add('📊','Insights and market','Views and enquiries for each listing, and prices by area','data-act="insM" data-id="0"');
@@ -2809,6 +2818,147 @@ async function huntBoot(){
   openM(`<h2>Join a house hunt?</h2><p><b>${esc(h.owner_name)}</b> invited you to <b>${esc(h.name)}</b>. ${h.n_members} of ${HMAX} people are in it.</p>${h.n_members>=HMAX?'<p class="mu">This hunt is full.</p>':ab('huntJoinCode',0,'Join this hunt')}<button class="btn o w" onclick="closeM()">Not now</button>`);
 }
 ACT.huntJoinCode=async()=>{const {data,error}=await sb.rpc('hunt_join',{p_code:HCODE});if(error)return alert(error.message);huntView(data,1)};
+
+/* ===== Short-let bookings (patch 31) ===== */
+const HRS=Array.from({length:24},(_,i)=>String(i).padStart(2,'0')+':00');
+const hrLbl=h=>{if(!h)return '';const n=+String(h).split(':')[0];return (n%12||12)+':00 '+(n<12?'am':'pm')};
+const CPOL={flexible:{t:'Flexible',d:1,x:'Full refund if you cancel at least 1 day before check-in'},moderate:{t:'Moderate',d:5,x:'Full refund if you cancel at least 5 days before check-in'},strict:{t:'Strict',d:14,x:'Full refund if you cancel at least 14 days before check-in'}};
+const BKST={requested:'Waiting for the host',awaiting_payment:'Waiting for payment',confirmed:'Confirmed',completed:'Completed',cancelled:'Cancelled',declined:'Declined by the host',expired:'Expired'};
+let STU=[],STL=null,STB=[],STN=0,STSEEN=false,STCL=0;
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addD=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return iso(d)};
+const nightsBetween=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);
+const stFormHTML=()=>`<div id="stf" style="display:none"><h3>Short-let details</h3><p class="mu" style="margin-top:0">The price above is the price per night. Guests pay the nights and the cleaning fee, plus a caution deposit that goes back to them after the stay.</p>
+<div class="row"><input id="scf" type="number" inputmode="numeric" min="0" placeholder="Cleaning fee ₦ (optional)"><input id="scc" type="number" inputmode="numeric" min="0" placeholder="Refundable caution ₦ (optional)"></div>
+<div class="row"><input id="smn" type="number" inputmode="numeric" min="1" max="90" value="1" placeholder="Minimum nights"><input id="smg" type="number" inputmode="numeric" min="1" max="50" placeholder="Most guests"></div>
+<div class="row"><div><label class="mu">Check-in from</label><select id="sci">${HRS.map(h=>opt(h,hrLbl(h),'14:00')).join('')}</select></div><div><label class="mu">Check-out by</label><select id="sco">${HRS.map(h=>opt(h,hrLbl(h),'11:00')).join('')}</select></div></div>
+<label class="mu">Cancellation</label><select id="scp">${Object.keys(CPOL).map(k=>opt(k,CPOL[k].t+': '+CPOL[k].x,'flexible')).join('')}</select>
+<label class="mu" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="sib" style="width:auto;margin-top:4px"> Instant book. Guests are confirmed without waiting for you. Leave it off to approve each request yourself.</label>
+<label class="mu" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="spo" style="width:auto;margin-top:4px" checked> Take payment through Nesta. The payment is held safely and paid to you the day after check-in. Switch it off if you would rather be paid directly.</label>
+<textarea id="shr" rows="3" maxlength="600" placeholder="House rules, for example no parties, no smoking, quiet after 10pm"></textarea></div>`;
+function stayBlk(l){
+  if(l.mode!='rent'||l.rent_term!='short')return '';
+  const pol=CPOL[l.cancel_policy]||CPOL.flexible,own=me&&l.owner_id==me.id,closed=l.status!='active';
+  const money=`<div class="kv"><div><span>Per night</span><b>${N(l.price)}</b></div>${l.cleaning_fee?`<div><span>Cleaning fee</span><b>${N(l.cleaning_fee)}</b></div>`:''}${l.caution_fee?`<div><span>Caution (refunded)</span><b>${N(l.caution_fee)}</b></div>`:''}<div><span>Minimum stay</span><b>${l.min_nights||1} ${(l.min_nights||1)==1?'night':'nights'}</b></div></div>`;
+  const form=own?'<p class="mu">This is how guests see your booking box. Manage requests and your calendar from your profile, under Short-let bookings.</p>':closed?'<p class="mu">This home is not taking bookings right now.</p>':`<label class="mu">Check-in</label><input id="st_in" type="date" min="${iso(new Date())}" onchange="stCalc()"><label class="mu">Check-out</label><input id="st_out" type="date" onchange="stCalc()"><label class="mu">Guests</label><input id="st_g" type="number" inputmode="numeric" min="1" max="${l.max_guests||50}" value="1"><div id="st_q" class="note">Choose your dates to see the price.</div><textarea id="st_n" rows="2" maxlength="300" placeholder="Anything the host should know (optional)"></textarea>${ab('stBook',l.id,l.instant_book?'Book now':'Request to book','btn w')}<p class="mu" style="font-size:12px">${l.instant_book?'Instant book: you are confirmed as soon as you pay.':'The host answers within 48 hours. You pay only after they accept.'}${l.pay_online===false?' This host takes payment directly, so nothing is paid on Nesta.':''}</p>`;
+  return `<div class="sec" id="stay"><h3>Book this stay</h3>${money}<p class="mu" style="font-size:13px;margin-top:0">Check-in from ${hrLbl(l.checkin_time||'14:00')}. Check-out by ${hrLbl(l.checkout_time||'11:00')}.${l.max_guests?' Up to '+l.max_guests+' guests.':''} ${esc(pol.t)} cancellation: ${esc(pol.x.charAt(0).toLowerCase()+pol.x.slice(1))}.</p><div id="stcal"><p class="mu">Loading availability…</p></div>${form}${l.house_rules?`<h3>House rules</h3><p class="mu" style="white-space:pre-wrap;margin-top:0">${esc(l.house_rules)}</p>`:''}</div>`;
+}
+function stDays(rs){const t=new Set(),lim=addD(iso(new Date()),400);rs.forEach(r=>{for(let d=r.d_from;d<r.d_to&&d<lim;d=addD(d,1))t.add(d)});return t}
+function stCal(rs){
+  const taken=stDays(rs),today=iso(new Date()),now=new Date();let out='';
+  for(let m=0;m<3;m++){
+    const f=new Date(now.getFullYear(),now.getMonth()+m,1),n=new Date(f.getFullYear(),f.getMonth()+1,0).getDate(),lead=(f.getDay()+6)%7;
+    out+=`<div class="calm"><b>${esc(f.toLocaleDateString('en-NG',{month:'long',year:'numeric'}))}</b><div class="cal">${'MTWTFSS'.split('').map(x=>`<i>${x}</i>`).join('')}${'<span></span>'.repeat(lead)}${Array.from({length:n},(_,i)=>{const d=iso(new Date(f.getFullYear(),f.getMonth(),i+1));return `<span class="${taken.has(d)?'x':d<today?'p':''}">${i+1}</span>`}).join('')}</div></div>`;
+  }
+  return out+'<p class="mu" style="font-size:12px;margin:2px 0 8px">Crossed-out days are already taken.</p>';
+}
+async function stLoad(l){
+  STL=l;const r=await sb.rpc('listing_unavailable',{lid:l.id});STU=r.error?[]:(r.data||[]);
+  const e=$('stcal');if(e)e.innerHTML=stCal(STU);
+}
+function stGo(){const e=$('stay');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}
+function stCalc(){
+  const l=STL,e=$('st_q');if(!l||!e)return;const a=$('st_in').value,b=$('st_out').value;
+  if(!a||!b){e.textContent='Choose your dates to see the price.';return}
+  const n=nightsBetween(a,b);
+  if(n<1){e.textContent='Check-out must be after check-in.';return}
+  if(n>90){e.textContent='A stay can be up to 90 nights.';return}
+  if(n<(l.min_nights||1)){e.textContent='The minimum stay is '+l.min_nights+' nights.';return}
+  const taken=stDays(STU);for(let d=a;d<b;d=addD(d,1))if(taken.has(d)){e.innerHTML='<b>Those dates are not available.</b> Choose dates that are not crossed out.';return}
+  const cau=+l.caution_fee||0,cl=+l.cleaning_fee||0;
+  e.innerHTML=`<div class="kvr"><span>${n} ${n==1?'night':'nights'} × ${N(l.price)}</span><b>${N(n*l.price)}</b></div>${cl?`<div class="kvr"><span>Cleaning fee</span><b>${N(cl)}</b></div>`:''}${cau?`<div class="kvr"><span>Caution (refunded)</span><b>${N(cau)}</b></div>`:''}<div class="kvr"><span><b>Pay when confirmed</b></span><b>${N(n*l.price+cl+cau)}</b></div>${cau?`<p class="mu" style="font-size:12px;margin:4px 0 0">${N(cau)} of this comes back to you 2 days after check-out, unless the host reports damage.</p>`:''}`;
+}
+ACT.stBook=async(id,b)=>{
+  if(!me)return authM();
+  const a=$('st_in').value,o=$('st_out').value;if(!a||!o)return alert('Choose your check-in and check-out dates');
+  b.disabled=true;
+  const {data,error}=await sb.rpc('booking_request',{lid:id,p_in:a,p_out:o,p_guests:+$('st_g').value||1,p_note:($('st_n').value||'').trim()||null});
+  if(error){b.disabled=false;return alert(error.message)}
+  stayView(data);
+};
+ACT.staysM=()=>staysM();
+ACT.stayOpen=id=>stayView(id);
+async function staysM(){
+  if(!me)return authM();
+  const {data,error}=await sb.from('bookings').select('*').order('check_in',{ascending:false}).limit(100);
+  if(error)return alert(error.message);
+  STB=data||[];
+  const ids=[...new Set(STB.map(b=>b.listing_id))],pids=[...new Set(STB.flatMap(b=>[b.guest_id,b.host_id]))];
+  const [ls,pf]=await Promise.all([ids.length?sb.from('listings').select('id,title').in('id',ids):{data:[]},pids.length?sb.from('profiles').select('id,name').in('id',pids):{data:[]}]);
+  const LT=Object.fromEntries((ls.data||[]).map(x=>[x.id,x.title])),PM=Object.fromEntries((pf.data||[]).map(x=>[x.id,x.name])),today=iso(new Date());
+  const row=(b,h)=>`<div class="note"><b>${esc(LT[b.listing_id]||'Short-let')}</b><br>${esc(dayY(b.check_in))} to ${esc(dayY(b.check_out))}, ${b.nights} ${b.nights==1?'night':'nights'}${h?'<br>Guest: '+esc(PM[b.guest_id]||''):''}<br><b>${esc(h&&b.status=='requested'?'Waiting for you':BKST[b.status]||b.status)}</b><div class="row" style="margin-top:8px">${ab('stayOpen',b.id,h&&b.status=='requested'?'Answer':'Open','btn o')}</div></div>`;
+  const host=STB.filter(b=>b.host_id==me.id),guest=STB.filter(b=>b.guest_id==me.id),ask=host.filter(b=>b.status=='requested'),rest=host.filter(b=>b.status!='requested');
+  const mine=L.filter(l=>l.owner_id==me.id&&l.rent_term=='short');
+  openF('🏨 Stays',`${host.length||mine.length?`<h3>As a host</h3>${ask.length?`<p class="mu" style="margin-top:0">${ask.length} ${ask.length==1?'request needs':'requests need'} your answer.</p>${ask.map(b=>row(b,true)).join('')}`:''}${rest.length?`<details${ask.length?'':' open'}><summary class="mu">Other bookings (${rest.length})</summary>${rest.map(b=>row(b,true)).join('')}</details>`:(ask.length?'':'<p class="mu">No bookings yet.</p>')}${mine.length?`<h3>Your calendars</h3><p class="mu" style="margin-top:0">Block dates when you or family are using the home.</p>${mine.map(l=>`<div class="note"><b>${esc(l.title)}</b><div class="row" style="margin-top:8px">${ab('stCalM',l.id,'Open calendar','btn o sm')}</div></div>`).join('')}`:''}`:''}
+  <h3>${host.length||mine.length?'As a guest':'My stays'}</h3>${guest.map(b=>row(b,false)).join('')||'<p class="mu">You have not booked a stay yet. Open a short-let and choose your dates.</p>'}`,null);
+}
+const escLn=(e,isH)=>{
+  if(!e)return 'No payment on Nesta';
+  const d=e.release_after?dayY(e.release_after):'';
+  if(e.kind=='stay')return {awaiting_payment:'Not paid yet',held:isH?'Paid by the guest and held. It is released to you on '+d+'.':'Held safely. It is paid to the host on '+d+' unless you report a problem.',released:isH?'Released to you':'Paid to the host',refunded:'Refunded to the guest',disputed:'A problem was reported. Nesta is reviewing it.',cancelled:'Cancelled'}[e.status]||e.status;
+  return {awaiting_payment:'Not paid yet',held:isH?'Held. It is refunded to the guest on '+d+' unless you report damage.':'Held. It comes back to you on '+d+' unless the host reports damage.',released:isH?'Released to you':'Paid to the host',refunded:isH?'Refunded to the guest':'Refunded to you',disputed:'A damage claim is being reviewed by Nesta.',cancelled:'Cancelled'}[e.status]||e.status;
+};
+async function stayView(id){
+  const {data:b,error}=await sb.from('bookings').select('*').eq('id',id).maybeSingle();
+  if(error||!b)return alert(error?.message||'Booking not found');
+  const [li,es,pf]=await Promise.all([sb.from('listings').select('id,title,city,area').eq('id',b.listing_id).maybeSingle(),sb.from('escrows').select('id,kind,status,release_after,total').eq('booking_id',id),sb.from('profiles').select('id,name').in('id',[b.guest_id,b.host_id])]);
+  const NM2=Object.fromEntries((pf.data||[]).map(x=>[x.id,x.name])),ES=Object.fromEntries((es.data||[]).map(x=>[x.kind,x])),isH=b.host_id==me.id,today=iso(new Date()),pol=CPOL[b.policy]||CPOL.flexible;
+  const stay=b.nights*Number(b.nightly)+Number(b.cleaning),cau=Number(b.caution),line=(k,v)=>`<div class="kvr"><span>${k}</span><b>${v}</b></div>`;
+  const held=k=>ES[k]&&ES[k].status=='held',free=addD(b.check_in,-pol.d);
+  const a=[];
+  if(!isH){
+    if(b.status=='awaiting_payment')a.push(ab('stPay',b.id,'Pay '+N(stay+cau)+' to confirm'),ab('stCancel',b.id,'Cancel','btn o'));
+    if(b.status=='requested')a.push(ab('stCancel',b.id,'Cancel request','btn o'));
+    if(b.status=='confirmed'&&b.check_in>today)a.push(ab('stCancel',b.id,'Cancel booking','btn o'));
+    if(['confirmed','completed'].includes(b.status)&&held('stay'))a.push(ab('stReport',b.id,'Report a problem','btn o'));
+    if(ES.stay&&ES.stay.status=='released'&&['confirmed','completed'].includes(b.status))a.push(ab('rateEsc',ES.stay.id,'⭐ Review this stay','btn o'));
+    a.push(`<button class="btn o" onclick="chat(${Number(b.listing_id)})">💬 Message the host</button>`);
+  }else{
+    if(b.status=='requested')a.push(ab('stApprove',b.id,'Accept'),ab('stDecline',b.id,'Decline','btn o'));
+    if(b.status=='confirmed'&&b.check_out>today)a.push(ab('stCancel',b.id,'Cancel and refund the guest','btn o'));
+    if(b.status=='awaiting_payment')a.push(ab('stCancel',b.id,'Cancel','btn o'));
+    if(['confirmed','completed'].includes(b.status)&&held('stay_caution')&&today>=b.check_out){a.push(ab('stRelCau',b.id,'Refund the caution now'));if(today<=addD(b.check_out,2))a.push(ab('stClaim',b.id,'Report damage','btn o'))}
+    a.push(`<button class="btn o" onclick="inbox(${Number(b.listing_id)})">💬 Message the guest</button>`);
+  }
+  const note=b.status=='awaiting_payment'?`<div class="note"><b>Pay before ${esc(dayY(b.hold_until))}</b> to keep these dates.${isH?' The guest has been asked to pay.':' In test mode no real money moves.'}</div>`:b.status=='requested'?`<div class="note">${isH?'Please answer within 48 hours. The request expires after that.':'The host usually answers within 48 hours. You pay only after they accept.'}</div>`:'';
+  openF('🏨 '+esc(li.data?.title||'Short-let'),`<div class="note"><b>${esc(BKST[b.status]||b.status)}</b>${b.cancelled_by?' by '+esc(b.cancelled_by):''}</div>${note}
+  <h3>The stay</h3>${line(isH?'Guest':'Host',esc(NM2[isH?b.guest_id:b.host_id]||''))}${line('Check-in',esc(dayY(b.check_in))+' from '+esc(hrLbl(STL&&STL.id==b.listing_id?STL.checkin_time:'14:00')||'2:00 pm'))}${line('Check-out',esc(dayY(b.check_out)))}${line('Nights',b.nights)}${line('Guests',b.guests)}${b.note?`<p class="mu" style="margin:8px 0 0">Note: ${esc(b.note)}</p>`:''}${b.host_note?`<p class="mu" style="margin:8px 0 0">Host: ${esc(b.host_note)}</p>`:''}
+  <h3>The payment</h3>${line(b.nights+' × '+N(b.nightly),N(b.nights*b.nightly))}${Number(b.cleaning)?line('Cleaning fee',N(b.cleaning)):''}${cau?line('Caution deposit (refundable)',N(cau)):''}${line('<b>Total</b>','<b>'+N(stay+cau)+'</b>')}
+  ${b.pay_online?`<p class="mu" style="font-size:13px;margin:8px 0 0"><b>Stay payment:</b> ${esc(escLn(ES.stay,isH))}</p>${cau?`<p class="mu" style="font-size:13px;margin:4px 0 0"><b>Caution:</b> ${esc(escLn(ES.stay_caution,isH))}</p>`:''}`:'<p class="mu">This host takes payment directly. Nothing is paid on Nesta.</p>'}
+  ${b.claim_amount?`<div class="note"><b>Damage claim of ${N(b.claim_amount)}</b><br>${esc(b.claim_note||'')}</div>`:''}
+  ${!isH&&['requested','awaiting_payment','confirmed'].includes(b.status)?`<p class="mu" style="font-size:13px">Cancellation: ${esc(pol.t.toLowerCase())}. Free until ${esc(dayY(free))}.</p>`:''}
+  <div class="row" style="margin-top:10px;flex-wrap:wrap">${a.join('')}</div>`,()=>staysM());
+}
+const stDo=async(fn,args,after)=>{const {error}=await sb.rpc(fn,args);if(error)return alert(error.message);after()};
+ACT.stPay=id=>stDo('booking_pay',{bid:id},()=>stayView(id));
+ACT.stCancel=id=>{if(confirm('Cancel this booking?'))stDo('booking_cancel',{bid:id},()=>stayView(id))};
+ACT.stApprove=id=>{const n=prompt('Add a note for the guest (optional)');if(n===null)return;stDo('booking_decide',{bid:id,p_approve:true,p_note:n.trim()||null},()=>stayView(id))};
+ACT.stDecline=id=>{const n=prompt('Tell the guest why (optional)');if(n===null)return;stDo('booking_decide',{bid:id,p_approve:false,p_note:n.trim()||null},()=>stayView(id))};
+ACT.stReport=id=>{const n=prompt('Describe the problem. Your payment stays held while Nesta looks into it.');if(n===null)return;stDo('booking_report',{bid:id,p_note:n.trim()},()=>stayView(id))};
+ACT.stRelCau=id=>{if(confirm('Refund the caution deposit to your guest now?'))stDo('booking_release_caution',{bid:id},()=>stayView(id))};
+ACT.stClaim=id=>{
+  const a=prompt('How much are you claiming, in naira? It cannot be more than the caution deposit.');if(a===null)return;
+  const amt=parseFloat(String(a).replace(/[^0-9.]/g,''));if(!(amt>0))return alert('Enter an amount');
+  const n=prompt('Describe the damage');if(n===null)return;
+  stDo('booking_claim',{bid:id,p_amount:amt,p_note:n.trim()},()=>stayView(id));
+};
+ACT.stCalM=async id=>{
+  STCL=id;const [k,u]=await Promise.all([sb.from('listing_blocks').select('*').eq('listing_id',id).order('from_date'),sb.rpc('listing_unavailable',{lid:id})]);
+  const l=L.find(x=>x.id==id),B=k.data||[],td=iso(new Date());
+  openF('📅 '+esc(l?l.title:'Calendar'),`<p class="mu" style="margin-top:0">Booked and blocked days are crossed out. Block the days you or family will use the home, and guests cannot book them.</p>${stCal(u.data||[])}
+  <h3>Block dates</h3><div class="row"><div><label class="mu">From</label><input id="bk_f" type="date" min="${td}"></div><div><label class="mu">To (last day blocked)</label><input id="bk_t" type="date" min="${td}"></div></div><input id="bk_n" maxlength="100" placeholder="Note for yourself (optional)">${ab('stBlockAdd',id,'Block these dates','btn w')}
+  ${B.length?`<h3>Your blocked dates</h3>${B.map(x=>`<div class="kvr"><span>${esc(dayY(x.from_date))} to ${esc(dayY(x.to_date))}${x.note?', '+esc(x.note):''}</span>${ab('stBlockDel',x.id,'Remove','btn o sm')}</div>`).join('')}`:''}`,()=>staysM());
+};
+ACT.stBlockAdd=async id=>{const f=$('bk_f').value,t=$('bk_t').value||f;if(!f)return alert('Choose the first day to block');const {error}=await sb.rpc('listing_block_add',{lid:id,p_from:f,p_to:t,p_note:($('bk_n').value||'').trim()||null});if(error)return alert(error.message);ACT.stCalM(id)};
+ACT.stBlockDel=async id=>{const {error}=await sb.rpc('listing_block_remove',{bid:id});if(error)return alert(error.message);ACT.stCalM(STCL)};
+async function stayPing(){
+  try{
+    if(!me){STN=0;return}
+    const [a,b]=await Promise.all([sb.from('bookings').select('id',{count:'exact',head:true}).eq('host_id',me.id).eq('status','requested'),sb.from('bookings').select('id',{count:'exact',head:true}).eq('guest_id',me.id).eq('status','awaiting_payment')]);
+    STN=(a.count||0)+(b.count||0);
+    if(STN&&!STSEEN){STSEEN=true;toast('🏨 '+STN+(STN==1?' short-let booking needs':' short-let bookings need')+' your attention',0,staysM)}
+  }catch(e){STN=0}
+}
 
 async function tenM(){
   if(!me)return authM();
