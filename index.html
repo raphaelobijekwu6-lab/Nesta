@@ -276,6 +276,12 @@ details summary{cursor:pointer;padding:6px 0}
 .hcin{position:sticky;bottom:0;display:flex;gap:8px;align-items:flex-end;background:var(--bg);padding:8px 0;border-top:1px solid var(--br)}.hcin textarea{flex:1;resize:none;margin:0}.hcin .btn{width:auto;margin:0}
 .tphs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.tph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
 .calm{margin:8px 0}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:12px;text-align:center;margin-top:4px}.cal i{font-style:normal;color:var(--mu);font-size:11px}.cal span{padding:5px 0;border-radius:6px}.cal span.x{background:var(--br);color:var(--mu);text-decoration:line-through}.cal span.p{color:var(--mu);opacity:.5}
+.ii{padding:10px 0;border-top:1px solid var(--br)}.ii .it{font-weight:600}.ii input.nt,.ii input.rd{margin:4px 0;font-size:14px}
+.cd{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}.cb{border:1px solid var(--br);background:var(--bg);color:var(--tx);border-radius:99px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer}.cb:disabled{opacity:.7;cursor:default}
+.cb.on.good{background:var(--pr);color:var(--on);border-color:var(--pr)}.cb.on.fair{background:var(--ac);color:#fff;border-color:var(--ac)}.cb.on.faulty,.cb.on.missing{background:#B42318;color:#fff;border-color:#B42318}
+.iph{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0}.iph>span{position:relative}.iph img{width:56px;height:56px;object-fit:cover;border-radius:8px;display:block}.px{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:0;background:#B42318;color:#fff;font-size:13px;line-height:20px;padding:0;cursor:pointer}
+.lblph{cursor:pointer;font-size:13px;border:1px dashed var(--br);border-radius:8px;padding:6px 10px;display:inline-block}
+details>summary{cursor:pointer;padding:8px 0}
 </style>
 </head>
 <body>
@@ -2132,7 +2138,7 @@ async function tnView(id){
   let mi='';
   if(['active','ended'].includes(t.status)){
     const act2=t.status=='active';
-    mi=`<h3>Move-in</h3>${t.handover_at?`<p style="margin-top:0">✔ Keys handed over on ${dayY(t.handover_at)}.</p>`:isL&&act2?`<p class="mu" style="margin-top:0">Tell the tenant the keys are theirs.</p>${ab('tnHandover',t.id,'Confirm keys handed over','btn o')}`:act2?'<p class="mu" style="margin-top:0">Waiting for the landlord to confirm the keys were handed over.</p>':''}${PH.length?`<div class="tphs">${PH.map(x=>UR[x.path]?`<a href="${esc(UR[x.path])}" target="_blank" rel="noopener"><img class="tph" src="${esc(UR[x.path])}" alt="Move-in photo"></a>`:'').join('')}</div>`:''}${act2?`<p class="mu" style="font-size:13px">Photos of the home at move-in protect both of you if there is a disagreement later. Either of you can add them.</p><input id="tp_f" type="file" accept="image/*" multiple>${ab('tnPhotos',t.id,'Add photos','btn o w')}`:''}`;
+    mi=`<h3>Move-in</h3><div class="row" style="margin-bottom:8px">${ab('invOpen',t.id,'📋 Move-in checklist','btn')}${ab('moOpen',t.id,'📦 Move-out and deposit','btn o')}</div>${t.handover_at?`<p style="margin-top:0">✔ Keys handed over on ${dayY(t.handover_at)}.</p>`:isL&&act2?`<p class="mu" style="margin-top:0">Tell the tenant the keys are theirs.</p>${ab('tnHandover',t.id,'Confirm keys handed over','btn o')}`:act2?'<p class="mu" style="margin-top:0">Waiting for the landlord to confirm the keys were handed over.</p>':''}${PH.length?`<div class="tphs">${PH.map(x=>UR[x.path]?`<a href="${esc(UR[x.path])}" target="_blank" rel="noopener"><img class="tph" src="${esc(UR[x.path])}" alt="Move-in photo"></a>`:'').join('')}</div>`:''}${act2?`<p class="mu" style="font-size:13px">Photos of the home at move-in protect both of you if there is a disagreement later. Either of you can add them.</p><input id="tp_f" type="file" accept="image/*" multiple>${ab('tnPhotos',t.id,'Add photos','btn o w')}`:''}`;
   }
   let mv='';
   if(t.use_escrow&&t.status=='active'){
@@ -2959,6 +2965,129 @@ async function stayPing(){
     if(STN&&!STSEEN){STSEEN=true;toast('🏨 '+STN+(STN==1?' short-let booking needs':' short-let bookings need')+' your attention',0,staysM)}
   }catch(e){STN=0}
 }
+
+/* ===== Move-in and move-out checklist, deposit settlement (patch 32) ===== */
+const CL={good:'Good',fair:'Fair',faulty:'Faulty',missing:'Missing'},CRANK={good:0,fair:1,faulty:2,missing:3};
+let INV=null,INVI=[],INVP=[],INVU={},INVT=null,INVK='move_in',INVOPEN=new Set(),INVMI={};
+ACT.invOpen=id=>invOpen(id,'move_in');
+ACT.moOpen=id=>invOpen(id,'move_out');
+async function invOpen(tid,kind){
+  INVK=kind;
+  const {data:t}=await sb.from('tenancies').select('*').eq('id',tid).maybeSingle();if(!t)return alert('Tenancy not found');
+  INVT=t;
+  const {data:inv}=await sb.from('inventories').select('*').eq('tenancy_id',tid).eq('kind',kind).maybeSingle();
+  if(!inv){
+    const mo=kind=='move_out';
+    return openF(mo?'📦 Move-out and deposit':'📋 Move-in checklist',`<p class="mu" style="margin-top:0">${mo?'At the end of the tenancy, you both check the home again, room by room, and compare it with the move-in checklist. It is the evidence for any deduction from the deposit.':'On handover day, you both check the home room by room. Mark each item good, fair, faulty or missing, add a note and photos, and agree. If there is a disagreement about the deposit at the end, this is what you both look back on.'}</p>${ab('invStart',tid,mo?'Start the move-out checklist':'Start the move-in checklist','btn w')}${mo?`<h3>Deposit</h3><p class="mu">After the move-out checklist is agreed, the landlord lists any deductions and the tenant accepts or disputes each one.</p>`:''}`,()=>tnView(tid));
+  }
+  INV=inv;await invLoad();invRender();
+}
+ACT.invStart=async id=>{const {error}=await sb.rpc('inventory_start',{p_tid:id,p_kind:INVK});if(error)return alert(error.message);invOpen(id,INVK)};
+async function invLoad(){
+  const [a,mi]=await Promise.all([sb.from('inventory_items').select('*').eq('inventory_id',INV.id).order('sort').order('id'),INVK=='move_out'?sb.from('inventories').select('id').eq('tenancy_id',INVT.id).eq('kind','move_in').maybeSingle():{data:null}]);
+  INVI=a.data||[];INVMI={};
+  if(mi.data){const m=await sb.from('inventory_items').select('room,item,cond').eq('inventory_id',mi.data.id);(m.data||[]).forEach(x=>{INVMI[x.room+'|'+x.item]=x.cond})}
+  await invPhotos();
+}
+async function invPhotos(){
+  const ids=INVI.map(x=>x.id);INVP=[];INVU={};
+  if(!ids.length)return;
+  const p=await sb.from('tenancy_photos').select('*').in('item_id',ids).order('created_at');INVP=p.data||[];
+  if(INVP.length){const u=await sb.storage.from('tenancy-evidence').createSignedUrls(INVP.map(x=>x.path),3600);(u.data||[]).forEach(x=>{INVU[x.path]=x.signedUrl})}
+}
+function invTog(el){const r=el.dataset.r;if(el.open)INVOPEN.add(r);else INVOPEN.delete(r)}
+function invRender(){
+  const t=INVT,inv=INV,locked=inv.status=='locked',isL=t.landlord_id==me.id,mo=INVK=='move_out';
+  const main=INVI.filter(x=>!x.snag),snags=INVI.filter(x=>x.snag),rooms=[...new Set(main.map(x=>x.room))];
+  const done=main.filter(x=>x.cond).length,missing=main.length-done;
+  const worse=mo?main.filter(x=>x.cond&&INVMI[x.room+'|'+x.item]&&CRANK[x.cond]>CRANK[INVMI[x.room+'|'+x.item]]).length:0;
+  const row=x=>{
+    const ph=INVP.filter(p=>p.item_id==x.id),was=mo?INVMI[x.room+'|'+x.item]:null,bad=mo&&x.cond&&was&&CRANK[x.cond]>CRANK[was];
+    const canEdit=!locked,canPhoto=(!locked||x.snag)&&ph.length<3;
+    return `<div class="ii"><div class="it">${esc(x.item)}${x.custom&&!x.snag?' <span class="mu">(added)</span>':''}</div>${mo&&was?`<div class="mu" style="font-size:12px">At move-in: ${esc(CL[was]||was)}${bad?' <b style="color:#B42318">Worse now</b>':''}</div>`:''}
+    <div class="cd">${Object.keys(CL).map(c=>`<button type="button" class="cb${x.cond==c?' on '+c:''}" data-act="invSet" data-id="${Number(x.id)}" data-v="${c}"${canEdit?'':' disabled'}>${CL[c]}</button>`).join('')}</div>
+    ${x.has_reading?`<input class="rd" maxlength="40" placeholder="${/key/i.test(x.item)?'How many':'Reading'}" value="${esc(x.reading||'')}" onchange="invText(${Number(x.id)},'reading',this.value)"${canEdit?'':' disabled'}>`:''}
+    <input class="nt" maxlength="300" placeholder="Note (optional)" value="${esc(x.note||'')}" onchange="invText(${Number(x.id)},'note',this.value)"${canEdit?'':' disabled'}>
+    <div class="iph">${ph.map(p=>INVU[p.path]?`<span><a href="${esc(INVU[p.path])}" target="_blank" rel="noopener"><img src="${esc(INVU[p.path])}" alt="Photo"></a>${!locked&&p.uploaded_by==me.id?`<button type="button" class="px" data-act="invPhotoDel" data-id="${Number(p.id)}" aria-label="Remove photo">×</button>`:''}</span>`:'').join('')}${canPhoto?`<label class="lblph">📷 Add photo<input type="file" accept="image/*" hidden onchange="invPhoto(${Number(x.id)},this)"></label>`:''}</div>
+    ${x.custom&&!x.snag&&!locked?ab('invDel',x.id,'Remove this item','btn o sm'):''}</div>`;
+  };
+  const roomHTML=rooms.map((r,i)=>{const its=main.filter(x=>x.room==r),n=its.filter(x=>x.cond).length;return `<details data-r="${i}" ontoggle="invTog(this)"${INVOPEN.has(String(i))?' open':''}><summary><b>${esc(r)}</b> <span class="mu">${n} of ${its.length} checked</span></summary>${its.map(row).join('')}</details>`}).join('');
+  const lAg=inv.landlord_agreed_at,tAg=inv.tenant_agreed_at,iAg=isL?lAg:tAg;
+  const status=locked?`<div class="note"><b>✔ Agreed and locked</b> on ${esc(dayY(inv.locked_at))}.<br><span class="mu" style="font-size:12px">Fingerprint: ${esc((inv.fingerprint||'').slice(0,16))}…. Nothing here can be changed now.</span></div>`:`<div class="note"><b>${done} of ${main.length} items checked</b><div class="rbar"><i style="width:${main.length?Math.round(done/main.length*100):0}%"></i></div><span class="mu" style="font-size:13px">Landlord: ${lAg?'✔ agreed':'not yet'}. Tenant: ${tAg?'✔ agreed':'not yet'}. If either of you changes anything, you both need to agree again.</span></div>`;
+  const add=locked?'':`<h3>Add something that is not on the list</h3><div class="row"><select id="iv_r">${rooms.map(r=>`<option>${esc(r)}</option>`).join('')}</select><input id="iv_i" maxlength="80" placeholder="For example Standing fan"></div>${ab('invAdd',inv.id,'Add item','btn o w')}`;
+  const agree=locked?'':`<h3>Agree</h3>${iAg?'<p class="mu" style="margin-top:0">You agreed. Waiting for the other person.</p>':`<p class="mu" style="margin-top:0">${missing?missing+' items still need a condition.':'When you are happy this is true, tap agree.'}</p>`}${iAg?'':ab('invAgree',inv.id,'I agree this is the condition','btn w')}`;
+  let snagH='';
+  if(INVK=='move_in'&&locked){
+    const left=7-Math.floor((Date.now()-new Date(inv.locked_at))/864e5),canSnag=!isL&&left>0;
+    snagH=`<h3>Faults found after move-in</h3>${snags.map(x=>{const ph=INVP.filter(p=>p.item_id==x.id);return `<div class="ii"><div class="it">${esc(x.room)}: ${esc(x.item)} <span class="mu">${esc(CL[x.cond]||'')}</span></div>${x.note?`<div class="mu">${esc(x.note)}</div>`:''}<div class="iph">${ph.map(p=>INVU[p.path]?`<a href="${esc(INVU[p.path])}" target="_blank" rel="noopener"><img src="${esc(INVU[p.path])}" alt="Photo"></a>`:'').join('')}${!isL&&ph.length<3?`<label class="lblph">📷 Add photo<input type="file" accept="image/*" hidden onchange="invPhoto(${Number(x.id)},this)"></label>`:''}</div>${x.snag_reply?`<div class="note"><b>Landlord ${x.snag_reply=='acknowledged'?'acknowledged this':'disputed this'}</b>${x.snag_note?'<br>'+esc(x.snag_note):''}</div>`:isL?`<div class="row">${ab('snagOk',x.id,'Acknowledge','btn sm')}${ab('snagNo',x.id,'Dispute','btn o sm')}</div>`:'<p class="mu" style="font-size:13px;margin:4px 0">Waiting for the landlord to respond.</p>'}</div>`}).join('')||'<p class="mu" style="margin-top:0">No faults added yet.</p>'}${canSnag?`<p class="mu" style="font-size:13px">The tenant has ${left} ${left==1?'day':'days'} left to add a fault that was missed on handover day.</p><div class="row"><input id="sn_r" maxlength="60" placeholder="Room"><input id="sn_i" maxlength="80" placeholder="What is wrong"></div><select id="sn_c">${opt('faulty','Faulty','faulty')}${opt('fair','Fair','faulty')}${opt('missing','Missing','faulty')}</select><input id="sn_n" maxlength="300" placeholder="Note (optional)">${ab('snagAdd',inv.id,'Add this fault','btn o w')}`:''}`;
+  }
+  const next=mo&&locked?`<h3>The deposit</h3>${Number(t.deposit_amount)>0?ab('setOpen',t.id,'💰 Deposit settlement','btn w'):'<p class="mu" style="margin-top:0">There is no deposit on this tenancy.</p>'}`:'';
+  const f=document.querySelector('.fbody'),y=f?f.scrollTop:0;
+  openF(mo?'📦 Move-out checklist':'📋 Move-in checklist',`${status}${mo&&worse?`<div class="note"><b>${worse} ${worse==1?'item is':'items are'} worse than at move-in.</b> They are marked below.</div>`:''}${roomHTML}${add}${agree}${snagH}${next}`,()=>tnView(t.id));
+  const n=document.querySelector('.fbody');if(n)n.scrollTop=y;
+}
+ACT.invSet=async(id,b)=>{
+  const {error}=await sb.rpc('inventory_set_item',{p_item:id,p_cond:b.dataset.v,p_note:null,p_reading:null});if(error)return alert(error.message);
+  const x=INVI.find(i=>i.id==id);if(x)x.cond=b.dataset.v;INV.landlord_agreed_at=null;INV.tenant_agreed_at=null;invRender();
+};
+async function invText(id,field,val){
+  const a={p_item:id,p_cond:null,p_note:null,p_reading:null};a[field=='note'?'p_note':'p_reading']=val;
+  const {error}=await sb.rpc('inventory_set_item',a);if(error)return alert(error.message);
+  const x=INVI.find(i=>i.id==id);if(x)x[field]=val.trim()||null;INV.landlord_agreed_at=null;INV.tenant_agreed_at=null;
+}
+async function invPhoto(id,el){
+  const f=el.files[0];if(!f)return;
+  try{
+    if(f.size>2e7)throw new Error('That photo is too large');
+    const blob=await shrink(f),path=`${INVT.id}/${String(me.id).slice(0,8)}-i${id}-${Date.now()}.jpg`;
+    const up=await sb.storage.from('tenancy-evidence').upload(path,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;
+    const r=await sb.rpc('inventory_photo_add',{p_item:id,p_path:path});if(r.error){await sb.storage.from('tenancy-evidence').remove([path]);throw r.error}
+    await invPhotos();INV.landlord_agreed_at=null;INV.tenant_agreed_at=null;invRender();
+  }catch(e){alert(e.message||String(e))}
+}
+ACT.invPhotoDel=async id=>{const {data,error}=await sb.rpc('inventory_photo_remove',{p_photo:id});if(error)return alert(error.message);await sb.storage.from('tenancy-evidence').remove([data]);await invPhotos();invRender()};
+ACT.invAdd=async id=>{const r=($('iv_r').value||'').trim(),i=($('iv_i').value||'').trim();if(!i)return alert('Write what you are adding');const {error}=await sb.rpc('inventory_add_item',{p_inv:id,p_room:r,p_item:i});if(error)return alert(error.message);await invLoad();INV.landlord_agreed_at=null;INV.tenant_agreed_at=null;invRender()};
+ACT.invDel=async id=>{const {error}=await sb.rpc('inventory_remove_item',{p_item:id});if(error)return alert(error.message);await invLoad();invRender()};
+ACT.invAgree=async id=>{if(!confirm('Agree that this checklist is the true condition of the home? When you both agree it is locked and cannot be changed.'))return;const {error}=await sb.rpc('inventory_agree',{p_inv:id});if(error)return alert(error.message);const {data}=await sb.from('inventories').select('*').eq('id',id).maybeSingle();INV=data;await invLoad();invRender()};
+ACT.snagAdd=async id=>{
+  const r=($('sn_r').value||'').trim(),i=($('sn_i').value||'').trim();if(!r||!i)return alert('Enter the room and what is wrong');
+  const {error}=await sb.rpc('inventory_snag_add',{p_inv:id,p_room:r,p_item:i,p_cond:$('sn_c').value,p_note:($('sn_n').value||'').trim()||null});if(error)return alert(error.message);
+  await invLoad();invRender();
+};
+ACT.snagOk=async id=>{const n=prompt('Add a note (optional)');if(n===null)return;const {error}=await sb.rpc('inventory_snag_reply',{p_item:id,p_reply:'acknowledged',p_note:n.trim()||null});if(error)return alert(error.message);await invLoad();invRender()};
+ACT.snagNo=async id=>{const n=prompt('Tell the tenant why you disagree');if(n===null)return;const {error}=await sb.rpc('inventory_snag_reply',{p_item:id,p_reply:'disputed',p_note:n.trim()||null});if(error)return alert(error.message);await invLoad();invRender()};
+
+/* ----- the deposit ----- */
+const SETST={draft:'The landlord is preparing the list',sent:'Waiting for the tenant to respond',agreed:'Agreed. The refund is due',disputed:'A deduction is disputed',refunded:'Refund paid. Waiting for the tenant to confirm',settled:'Settled'};
+ACT.setOpen=id=>setView(id);
+async function setView(tid){
+  const {data:t}=await sb.from('tenancies').select('*').eq('id',tid).maybeSingle();if(!t)return alert('Tenancy not found');
+  INVT=t;const isL=t.landlord_id==me.id;
+  const {data:s}=await sb.from('deposit_settlements').select('*').eq('tenancy_id',tid).maybeSingle();
+  if(!s){
+    return openF('💰 Deposit settlement',`<p class="mu" style="margin-top:0">Deposit held: <b>${N(t.deposit_amount)}</b>.</p>${isL?`<p>List any deductions for damage or unpaid bills, each backed by the move-out checklist. The tenant accepts or disputes each one. What is left is returned to the tenant.</p>${ab('setStart',t.id,'Start the settlement','btn w')}`:'<p class="mu">The landlord will list any deductions after the move-out checklist is agreed. You will be told here.</p>'}`,()=>invOpen(tid,'move_out'));
+  }
+  const [dd,mo]=await Promise.all([sb.from('deposit_deductions').select('*').eq('settlement_id',s.id).order('id'),sb.from('inventories').select('id').eq('tenancy_id',tid).eq('kind','move_out').maybeSingle()]);
+  const D=dd.data||[];let items=[];
+  if(mo.data){const r=await sb.from('inventory_items').select('id,room,item,cond').eq('inventory_id',mo.data.id).order('sort');items=r.data||[]}
+  const sum=D.reduce((a,d)=>a+Number(d.amount),0),acc=D.filter(d=>d.reply=='accepted').reduce((a,d)=>a+Number(d.amount),0);
+  const refund=s.state=='agreed'||s.state=='refunded'||s.state=='settled'?Number(s.refund_amount):null;
+  const dRow=d=>{const it=items.find(x=>x.id==d.item_id);return `<div class="note"><b>${esc(d.title)}</b>: ${N(d.amount)}${it?`<br><span class="mu" style="font-size:13px">${esc(it.room)}, ${esc(it.item)}. Move-out: ${esc(CL[it.cond]||'')}</span>`:''}${d.note?`<br>${esc(d.note)}`:''}${d.reply?`<br><b>${d.reply=='accepted'?'✔ Accepted':'⚠ Disputed'}</b>${d.reply_note?': '+esc(d.reply_note):''}`:''}<div class="row" style="margin-top:6px">${isL&&s.state=='draft'?ab('dedDel',d.id,'Remove','btn o sm'):''}${isL&&['sent','disputed'].includes(s.state)?ab('dedWithdraw',d.id,'Withdraw this deduction','btn o sm'):''}${!isL&&['sent','disputed'].includes(s.state)?ab('dedOk',d.id,d.reply=='accepted'?'Accepted':'Accept','btn sm')+ab('dedNo',d.id,d.reply=='disputed'?'Disputed':'Dispute','btn o sm'):''}</div></div>`};
+  const form=isL&&s.state=='draft'?`<h3>Add a deduction</h3><input id="dd_t" maxlength="100" placeholder="What is it for? For example Broken window"><input id="dd_a" type="number" inputmode="numeric" min="1" placeholder="Amount ₦"><select id="dd_i"><option value="">Linked checklist item (optional)</option>${items.filter(x=>x.cond&&x.cond!='good').map(x=>`<option value="${Number(x.id)}">${esc(x.room)}: ${esc(x.item)} (${esc(CL[x.cond])})</option>`).join('')}</select><input id="dd_n" maxlength="300" placeholder="Note (optional)">${ab('dedAdd',s.id,'Add deduction','btn o w')}${ab('setSend',s.id,D.length?'Send the list to the tenant':'Send with no deductions','btn w')}`:'';
+  const act=isL&&s.state=='agreed'?ab('setRefund',s.id,'I have paid the refund','btn w'):!isL&&s.state=='refunded'?ab('setConfirm',s.id,'I received my refund','btn w'):'';
+  const dispute=s.state=='disputed'?`<div class="note"><b>A deduction is disputed.</b> Talk it through in the chat. The landlord can withdraw a deduction, and the tenant can accept it. If you cannot agree, contact customer care. Nesta can open both checklists and their photos as evidence.<div class="row" style="margin-top:6px"><button class="btn o sm" onclick="careM()">🛟 Customer care</button><button class="btn o sm" onclick="${isL?'inbox':'chat'}(${Number(t.listing_id)})">💬 Chat</button></div></div>`:'';
+  openF('💰 Deposit settlement',`<div class="note"><b>${esc(SETST[s.state]||s.state)}</b></div><div class="kv"><div><span>Deposit held</span><b>${N(s.deposit)}</b></div><div><span>Deductions listed</span><b>${N(sum)}</b></div><div><span>${refund!==null?'Refund to the tenant':'Refund, at least'}</span><b>${N(refund!==null?refund:Number(s.deposit)-sum)}</b></div></div>${s.state=='disputed'?`<p class="mu" style="font-size:13px">The undisputed amount, ${N(Number(s.deposit)-sum)}, is not in question.</p>`:''}${!isL&&s.state=='draft'?'<p class="mu">The landlord is still preparing the list. You will see it when it is sent.</p>':D.map(dRow).join('')||(s.state=='draft'?'':'<p class="mu">No deductions.</p>')}${form}${dispute}${act}`,()=>invOpen(tid,'move_out'));
+}
+ACT.setStart=async id=>{const {error}=await sb.rpc('settlement_start',{p_tid:id});if(error)return alert(error.message);setView(id)};
+const setDo=async(fn,args,again)=>{const {error}=await sb.rpc(fn,args);if(error)return alert(error.message);setView(INVT.id)};
+ACT.dedAdd=async id=>{const a=parseFloat($('dd_a').value),i=$('dd_i').value;setDo('deduction_add',{p_sid:id,p_title:($('dd_t').value||'').trim(),p_amount:a>0?a:null,p_note:($('dd_n').value||'').trim()||null,p_item:i?+i:null})};
+ACT.dedDel=id=>setDo('deduction_remove',{p_did:id});
+ACT.dedWithdraw=id=>{if(confirm('Withdraw this deduction? The tenant will no longer have to pay it.'))setDo('deduction_withdraw',{p_did:id})};
+ACT.setSend=id=>{if(confirm('Send this list to the tenant? You cannot add more deductions after this.'))setDo('settlement_send',{p_sid:id})};
+ACT.dedOk=id=>setDo('deduction_reply',{p_did:id,p_accept:true,p_note:null});
+ACT.dedNo=id=>{const n=prompt('Why do you disagree?');if(n===null)return;setDo('deduction_reply',{p_did:id,p_accept:false,p_note:n.trim()||null})};
+ACT.setRefund=id=>{if(confirm('Confirm that you have paid the refund to the tenant?'))setDo('settlement_refund',{p_sid:id})};
+ACT.setConfirm=id=>{if(confirm('Confirm that you received your refund?'))setDo('settlement_confirm',{p_sid:id})};
 
 async function tenM(){
   if(!me)return authM();
