@@ -284,6 +284,10 @@ details summary{cursor:pointer;padding:6px 0}
 details>summary{cursor:pointer;padding:8px 0}
 .rrep{margin:4px 0 0 10px;padding:4px 10px;border-left:3px solid var(--br);font-size:13px}
 .tle{padding:3px 0;font-size:14px;overflow-wrap:anywhere}.tlw{display:inline-block;min-width:62px;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;margin-right:6px;text-align:center;background:var(--br);color:var(--tx)}.tlw.landlord{background:var(--pr);color:var(--on)}.tlw.tenant{background:var(--ac);color:#fff}
+.vsel{background:var(--pr2);border-color:var(--pr)}.vsel summary{cursor:pointer}
+.ck{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--br);cursor:default}.ck input{width:auto;margin-top:4px;flex:none}.ck>div{flex:1;min-width:0}
+.ckm{flex:none;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:var(--br);color:var(--tx);margin-top:2px}.ckm.y{background:var(--pr);color:var(--on)}.ckm.p{background:var(--ac);color:#fff}
+.hx.ok2{border-color:var(--pr);color:var(--pr);font-weight:600}
 </style>
 </head>
 <body>
@@ -501,7 +505,7 @@ function show(id){
    <div><b>${esc(l.title)}</b></div>
    <div class="mu">📍 ${l.area?esc(l.area)+', ':''}${esc(l.city)} · ${ago}</div>
    <div style="margin-top:10px"><span class="chip">${esc(l.type)}</span>${l.title_doc?`<span class="chip">📄 ${esc(l.title_doc)}</span>`:''}${v>=1?'<span class="chip">✔ Verified lister</span>':''}</div>
-   ${dupBox(l)}${qBox(l)}${escFlagNote(l)}${feesBlk(l)}${applyBlk(l)}${stayBlk(l)}${huntBlk(l)}${l.direct_owner&&l.mode=='rent'&&!(Number(l.agency_fee)>0)?'<div class="note" style="background:#D8F0F4;color:#0E5566">🏠 Direct from owner: <b>no agency fee</b></div>':''}<div class="sec"><h3>About this property</h3><div class="abt" id="abt">${esc(l.description||'No description yet.')}</div>${(l.description||'').length>220?'<a class="mu" style="cursor:pointer;text-decoration:underline" onclick="$(\'abt\').classList.toggle(\'open\');this.remove()">Show more</a>':''}</div>
+   ${dupBox(l)}${qBox(l)}${escFlagNote(l)}${feesBlk(l)}${applyBlk(l)}${stayBlk(l)}${saleBlk(l)}${huntBlk(l)}${l.direct_owner&&l.mode=='rent'&&!(Number(l.agency_fee)>0)?'<div class="note" style="background:#D8F0F4;color:#0E5566">🏠 Direct from owner: <b>no agency fee</b></div>':''}<div class="sec"><h3>About this property</h3><div class="abt" id="abt">${esc(l.description||'No description yet.')}</div>${(l.description||'').length>220?'<a class="mu" style="cursor:pointer;text-decoration:underline" onclick="$(\'abt\').classList.toggle(\'open\');this.remove()">Show more</a>':''}</div>
    <div class="sec"><h3>Facts &amp; features</h3><div class="facts">${fact('Type',l.type)}${fact('Style',DWL_LONG[l.dwelling])}${l.mode=='rent'?fact('Let type',l.rent_term=='short'?'Short-let (per night)':'Long-term (per year)'):''}${fact('Electricity',BAND[l.power_band])}${l.rent_term=='short'?fact('Guests',l.max_guests?'Up to '+l.max_guests:'')+fact('Check-in',hrLbl(l.checkin_time||'14:00'))+fact('Check-out',hrLbl(l.checkout_time||'11:00')):''}${fact('Bedrooms',l.beds)}${fact('Bathrooms',l.baths)}${fact('Size',l.size_sqm?l.size_sqm+' sqm':'')}${fact('Price per sqm',sqmP)}${fact('Title document',l.title_doc)}${fact('Listing',MODE[l.mode])}${fact('State',l.city)}${fact('Address',l.address_line)}${fact('Agency fee',agencyTxt(l))}${fact('Listed by',OWN_SHORT[l.ownership_status]||'')}</div>${(l.features||[]).length?`<div style="margin-top:12px">${l.features.map(f=>`<span class="chip">✓ ${esc(f)}</span>`).join('')}</div>`:''}</div>
    ${flip}
    ${pay&&l.mode=='buy'?pay:''}
@@ -515,7 +519,7 @@ function show(id){
   </div>`,own?`<button class="btn o" onclick="inbox(${l.id})">💬 Messages${unrForListing(l.id)?' ('+unrForListing(l.id)+' new)':''}</button><button class="btn" onclick="editL(${l.id})">✏️ Edit listing</button>`:isGone(l)?`<div class="mu c" style="flex:1;padding:10px 0"><b>${l.status=='sold'?'Sold':'Rented'}</b> · no longer available</div><button class="btn" onclick="chat(${l.id})">💬 Message the lister</button>`:l.mode=='rent'&&l.rent_term=='short'?`<button class="btn" onclick="stGo()">🏨 Book your stay</button><button class="btn o" onclick="chat(${l.id})">💬 Ask the host</button>`:escOK(l)?`<div class="ctc"><button class="btn pay" onclick="escM(${l.id})">🔒 Pay Agency Fee Securely<small style="display:block;font-weight:400;font-size:11px;opacity:.9;margin-top:2px">Protected by Nesta Escrow</small></button><button class="btn o sm" onclick="bookM(${l.id})">Book Inspection</button></div>`:dealOK(l)?`<div class="ctc"><button class="btn pay" onclick="dealM(${l.id},'${l.owner_id}','pay')">🔒 Pay Securely with Nesta Escrow<small style="display:block;font-weight:400;font-size:11px;opacity:.9;margin-top:2px">Protected by Nesta Escrow</small></button><div class="row"><button class="btn o sm" onclick="bookM(${l.id})">🔎 Book Inspection</button><button class="btn o sm" onclick="chat(${l.id})">💬 Chat</button></div></div>`:`<button class="btn o" onclick="bookM(${l.id})">🔎 Book inspection</button><button class="btn" onclick="chat(${l.id})">💬 Chat with ${esc((p.name||'agent').split(' ')[0])}</button>`);
   if(me&&!own&&!VL[l.id]){VL[l.id]=1;sb.rpc('view_log',{lid:l.id}).then(()=>{},()=>{})}
   if(!own&&!VB[l.id]){VB[l.id]=1;let seen=false;try{seen=sessionStorage.getItem('vb'+l.id);sessionStorage.setItem('vb'+l.id,'1')}catch(e){}if(!seen)sb.rpc('view_bump',{lid:l.id}).then(()=>{},()=>{})}
-  setTimeout(()=>{if(l.mode=='rent'&&l.rent_term=='short')stLoad(l);initDMap(l);if($('mpay'))calcPay(l.price);loadPH(l);if($('ownbox'))loadOwnProof(l);if($('vaultbox'))loadVault(l)},80);
+  setTimeout(()=>{if(isSale(l))saleChk(l);if(l.mode=='rent'&&l.rent_term=='short')stLoad(l);initDMap(l);if($('mpay'))calcPay(l.price);loadPH(l);if($('ownbox'))loadOwnProof(l);if($('vaultbox'))loadVault(l)},80);
 }
 async function del(id){
   if(!confirm('Delete this listing?'))return;
@@ -1153,6 +1157,7 @@ function xfOk(l,f=XF){
 function homeRow(l){
   const f=l.features||[],t=[];
   if(l.rent_term=='short')t.push('<span class="hx hot">Short-let</span>');
+  if(vSeller(l))t.push('<span class="hx ok2">✔ Verified seller</span>');
   if(l.dwelling&&DWL[l.dwelling])t.push(`<span class="hx">${esc(DWL[l.dwelling])}</span>`);
   [['Generator','⚡ Generator'],['Borehole / water','💧 Borehole'],['Gated estate','🏘 Gated estate'],['24/7 power','💡 24/7 power'],['Solar','☀ Solar'],['Pets allowed','🐾 Pets ok']].forEach(([k,v])=>{if(f.includes(k)&&t.length<4)t.push(`<span class="hx">${v}</span>`)});
   return t.length?`<div class="hxs">${t.join('')}</div>`:'';
@@ -1227,6 +1232,7 @@ async function profileM(uid){
   {const [crs,trr]=await Promise.all([sb.from('credentials_public').select('*').eq('user_id',uid),sb.rpc('agent_trust',{uids:[uid]})]);CRED[uid]=crs.data||[];if(trr.data&&trr.data[0])TR[uid]=trr.data[0]}
   const cs=await sb.from('commission_stats').select('paid_count').eq('agent_id',uid).maybeSingle();const cpaid=cs.data?.paid_count||0;let cmr=[];if(me&&me.id==uid&&p.role=='agent'){const q=await sb.from('commissions').select('amount,status').eq('agent_id',uid);cmr=q.data||[]}
   const dq=p.role=='inspector'?{data:[]}:await sb.rpc('agent_deals_public',{aid:uid}),DL=dq.data||[];
+  const sq=['agent','landlord'].includes(p.role)?await sb.rpc('seller_card',{p_uid:uid}):{data:[]},SC=(sq.data||[])[0];
   const rs=(RT[uid]||[]).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)),n=rs.length,avg=n?rs.reduce((a,x)=>a+x.stars,0)/n:0;
   const ids=[...new Set(rs.map(x=>x.rater_id))],nm={};
   if(ids.length){const q=await sb.from('profiles').select('id,name').in('id',ids);(q.data||[]).forEach(x=>nm[x.id]=x.name)}
@@ -1241,7 +1247,7 @@ async function profileM(uid){
   <div class="dsheet">
    <div class="stats"><div><b>${lst.filter(x=>!isGone(x)).length}</b><span>Active</span></div><div><b>${n?avg.toFixed(1):'–'}</b><span>Rating</span></div><div><b>${n}</b><span>Reviews</span></div><div><b>${new Date(p.created_at).toLocaleDateString('en-NG',{month:'short',year:'2-digit'})}</b><span>Joined</span></div></div>
    ${own?toolsHTML(p):''}${cmPanel(uid,p,cmr)}${trCard(TR[uid])}<div class="sec"><h3>Trust &amp; verification</h3><div class="tl">${tl(v>=1,'Identity checked (government ID and selfie)')}${tl(v>=2,'Address and business details checked')}${tl(hasSeal(uid),(CRED[uid]||[]).length?'Licences verified: '+(CRED[uid]||[]).map(c=>esc(credLabel(c))).join(', '):'No professional licences verified yet')}${tl(cpaid>0,cpaid>0?cpaid+' commission'+(cpaid==1?'':'s')+' paid through Nesta Escrow':'No commissions paid through escrow yet')}${tl(lst.some(isGone),lst.filter(isGone).length+' propert'+(lst.filter(isGone).length==1?'y':'ies')+' sold or rented through Nesta')}${tl(n>0,n?n+' review'+(n==1?'':'s')+' from real clients':'No client reviews yet')}</div></div>
-   ${specHTML(p)}${dealsHTML(DL,p)}<div class="sec"><h3>About</h3><p style="white-space:pre-wrap;margin:0">${p.bio?esc(p.bio):'<span class="mu">This lister has not added a bio yet.</span>'}</p></div>
+   ${sellerHTML(SC)}${specHTML(p)}${dealsHTML(DL,p)}<div class="sec"><h3>About</h3><p style="white-space:pre-wrap;margin:0">${p.bio?esc(p.bio):'<span class="mu">This lister has not added a bio yet.</span>'}</p></div>
    <div class="sec"><h3>Ratings &amp; reviews</h3>${n?`<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px"><div class="dp">${avg.toFixed(1)}</div><div><span style="color:var(--ac);font-size:20px">${stars(avg)}</span><br><span class="mu">${n} review${n==1?'':'s'}</span></div></div>${bars}`:''}${subAvgHTML(rs)}${revs}${legacyHTML(uid)}</div>
    <div class="sec"><h3>${p.role=='inspector'?'Inspector':'Active listings'}${p.role!='inspector'?' ('+lst.length+')':''}</h3>${p.role=='inspector'?'<p class="mu" style="margin:0">Book this inspector from any listing page for a flat fee.</p>':lst.length?`<div class="grid" style="padding-bottom:0">${lst.map(card).join('')}</div>`:'<p class="mu">No active listings right now.</p>'}</div>
    ${own?'':`<p class="c mu"><a style="cursor:pointer;text-decoration:underline" onclick="careM({about:'${uid}',aboutName:'${esc(p.name||'').replace(/'/g,'')}',kind:'${p.role=='inspector'?'inspector':p.role=='landlord'?'landlord':'agent'}'})">⚠ Report this ${esc(R.toLowerCase())}</a></p>`}
@@ -3171,6 +3177,55 @@ ACT.casePrint=()=>{
   w.document.write(`<html><head><title>Case file, tenancy ${Number(c.T.id)}</title><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:Georgia,serif;padding:24px;max-width:780px;margin:auto;font-size:14px"><h2>Tenancy case file</h2><p><b>Property:</b> ${esc(c.T.listing_title)}<br><b>Landlord or agent:</b> ${esc(c.NM[c.T.landlord_id]||'')}<br><b>Tenant:</b> ${esc(c.NM[c.T.tenant_id]||'')}<br><b>Started:</b> ${esc(dayY(c.T.start_date))}, ${Number(c.T.term_months)} months<br><b>Rent:</b> NGN ${Number(c.T.rent_amount).toLocaleString('en-NG')}<br><b>Deposit:</b> NGN ${Number(c.T.deposit_amount).toLocaleString('en-NG')}<br><b>Agreement fingerprint (SHA-256):</b> ${esc(c.T.terms_hash||'')}</p><h3>What happened, in order</h3><table style="border-collapse:collapse">${c.TL.map(row).join('')}</table><p style="font-size:12px;color:#666;margin-top:24px">Printed ${esc(new Date().toLocaleString('en-NG'))} from the Nesta app. This summary lists what was recorded in the app. Photos and checklists are kept in the app.</p></body></html>`);
   w.document.close();w.focus();w.print();
 };
+
+/* ===== Verified Seller label, seller record and buyer's checklist (patch 35) ===== */
+const isSale=l=>['buy','flip'].includes(l.mode);
+function vSeller(l){
+  if(!isSale(l))return null;
+  if(l.ownership_verified)return {k:'owner'};
+  if(l.profiles?.role=='agent'&&lvl(l.profiles)>=2)return {k:'agent'};
+  return null;
+}
+function saleBlk(l){
+  if(!isSale(l))return '';
+  const v=vSeller(l),lv=lvl(l.profiles),own=me&&l.owner_id==me.id;
+  const head=v?`<div class="note vsel"><b>✔ Verified Seller</b><br>${v.k=='owner'?'The owner is ID-checked, and Nesta reviewed their proof of ownership for this home.':'This agent passed Nesta\'s full identity and address check.'}<details style="margin-top:6px"><summary><b>What this means</b></summary><p class="mu" style="margin:6px 0 0"><b>What Nesta checked</b></p><ul class="plan"><li>${lv>=2?'Their ID and address, in the full check.':'Their ID, by hand.'}</li>${v.k=='owner'?'<li>A document they uploaded to show they own this home.</li>':''}<li>That the same home has not been listed twice by someone else.</li></ul><p class="mu" style="margin:6px 0 0"><b>What it does not mean</b></p><ul class="plan"><li>It is not a legal title search and not a guarantee of ownership.</li><li>It does not replace your own lawyer.</li></ul></details></div>`
+    :own?'':`<div class="note"><b>This seller is not fully verified yet.</b><br><span class="mu">${lv>=1?'Their ID was checked by Nesta, but there is no proof of ownership yet.':'Nesta has not checked this seller yet.'} Ask for the title documents and use the checklist below before you pay anything.</span></div>`;
+  return `<div class="sec">${head}${own?'':'<div id="salechk"></div>'}</div>`;
+}
+function saleTick(lid,id,on){
+  const k='nchk'+lid;let a=[];try{a=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){}
+  a=a.filter(x=>x!=id);if(on)a.push(id);
+  try{localStorage.setItem(k,JSON.stringify(a))}catch(e){}
+  const n=document.querySelectorAll('#salechk input[type=checkbox]:checked').length,t=document.querySelectorAll('#salechk input[type=checkbox]').length,c=$('salecnt');if(c)c.textContent=n+' of '+t+' ticked';
+}
+async function saleChk(l){
+  const el=$('salechk');if(!el)return;
+  const r=await sb.from('vault_public').select('doc_type,n').eq('listing_id',l.id),docs=r.error?[]:(r.data||[]);
+  if(!$('salechk'))return;
+  const v=vSeller(l),lv=lvl(l.profiles);let done=[];try{done=JSON.parse(localStorage.getItem('nchk'+l.id)||'[]')}catch(e){}
+  const auto=(ok,txt)=>`<div class="ck"><span class="ckm ${ok===true?'y':ok==='part'?'p':'n'}">${ok===true?'✔':ok==='part'?'!':'–'}</span><div><b>${txt[0]}</b><div class="mu">${txt[1]}</div>${txt[2]||''}</div></div>`;
+  const man=(id,t,d,btn)=>`<label class="ck"><input type="checkbox"${done.includes(id)?' checked':''} onchange="saleTick(${Number(l.id)},'${id}',this.checked)"><div><b>${t}</b><div class="mu">${d}</div>${btn||''}</div></label>`;
+  const names=docs.map(d=>esc(d.doc_type)+(d.n>1?' ('+d.n+')':'')).join(', ');
+  const rows=[
+    auto(v?true:lv>=1?'part':false,['Check who you are dealing with',v?'Nesta verified this seller.':lv>=1?'ID checked by Nesta, but no proof of ownership yet. Ask for it.':'Nesta has not checked this seller yet. Be extra careful.']),
+    auto(docs.length>0,['Ask to see the title documents',docs.length?'On file: '+names+'. You can ask to view them below.':'No documents are on file yet. Ask the seller to upload them.','<button class="btn o sm" style="margin-top:4px" onclick="var e=document.getElementById(\'vaultbox\');if(e)e.scrollIntoView({behavior:\'smooth\'})">See the documents</button>']),
+    man('lawyer','Hire your own lawyer','Ask them to check the documents, search the state land registry, and confirm which consents apply to this property, for example Governor\'s consent. Do not use a lawyer chosen by the seller.'),
+    man('survey','Check the survey plan and boundaries','Visit with a surveyor. Match the plan to the land, and ask about any government acquisition or other claims on the area.'),
+    man('visit','Visit the property','See it in person before you pay, and meet the seller or their agent.',`<button class="btn o sm" style="margin-top:4px" onclick="bookM(${Number(l.id)})">Book an inspection</button>`),
+    man('double','Make sure it is not being sold twice','Ask to see the original documents and the seller\'s ID. Nesta flags a home listed twice, but only your lawyer can confirm the title.'),
+    auto(l.escrow_ready?true:'none',['Pay safely',l.escrow_ready?'Nesta Escrow is available on this listing. Use it.':'Never pay cash to a person. Pay into an account in the name of the owner or the registered agency, and keep every receipt.']),
+    man('agree','Sign a written sale agreement','Do not pay the full price until the agreement is signed and your lawyer is satisfied.')
+  ];
+  const t=rows.length;const manual=['lawyer','survey','visit','double','agree'];
+  el.innerHTML=`<details><summary><b>🧭 Before you pay: buyer's checklist</b> <span class="mu" id="salecnt">${done.filter(x=>manual.includes(x)).length} of ${manual.length} ticked</span></summary><p class="mu" style="font-size:13px;margin:8px 0 0">Buying property is a big step. These are the usual checks. Ticks you make are saved on this device.</p>${rows.join('')}<p class="mu" style="font-size:12px">General guidance only. It is not legal advice.</p></details>`;
+}
+function sellerHTML(c){
+  if(!c||(!c.sold_n&&!c.active_n))return '';
+  const yrs=Math.floor((Date.now()-new Date(c.member_since))/31557600000),since=new Date(c.member_since).toLocaleDateString('en-NG',{month:'short',year:'numeric'});
+  const docs=c.active_n?(c.docs_n>=c.active_n?'✔ On file for every home for sale':c.docs_n+' of '+c.active_n+' homes for sale have documents on file'):'';
+  return `<div class="sec"><h3>Seller record</h3><div class="kv"><div><span>Homes sold on Nesta</span><b>${c.sold_n}</b></div><div><span>Closed through escrow</span><b>${c.sold_escrow_n}</b></div><div><span>Typical time to sell</span><b>${c.sold_n>=2&&c.avg_days!=null?c.avg_days+' days':'Not enough sales yet'}</b></div><div><span>On Nesta since</span><b>${esc(since)}${yrs>=1?' ('+yrs+(yrs==1?' year':' years')+')':''}</b></div></div>${docs?`<p style="margin:6px 0">🗄 Title documents: ${esc(docs)}</p>`:''}${c.owner_checked_n?`<p style="margin:6px 0">🛡 Proof of ownership checked on ${c.owner_checked_n} of ${c.active_n} homes for sale</p>`:''}<p class="mu" style="font-size:12px">"Homes sold" counts homes the seller marked as sold. "Closed through escrow" counts those with a released escrow payment. Nesta does not check the rest.</p></div>`;
+}
 
 async function tenM(){
   if(!me)return authM();
