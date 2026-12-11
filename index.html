@@ -340,7 +340,7 @@ const NGS={"Abia": [5.5265, 7.4906], "Adamawa": [9.2035, 12.4954], "Akwa Ibom": 
 const OTH={Accra:[5.6037,-0.187],Nairobi:[-1.2921,36.8219]};
 const CC={...NGS,...OTH};
 const stOpts=()=>'<optgroup label="Nigeria">'+Object.keys(NGS).map(c=>`<option>${c}</option>`).join('')+'</optgroup><optgroup label="Other countries">'+Object.keys(OTH).map(c=>`<option>${c}</option>`).join('')+'</optgroup>';
-const ROLE={buyer:'Buyer / Renter',agent:'Agent',landlord:'Landlord',inspector:'Inspector'};
+const ROLE={buyer:'Buyer / Renter',agent:'Agent',landlord:'Owner',inspector:'Inspector'};
 const MAPLIB=window.L;
 let me=null,prof=null,L=[],PM={},FV=new Set(),INS=[],RT={},isAdm=false,pmap=null,pmk=null,dmap=null,TH=[],MG=[],RD={},NM={},curTh=null,gch=null,toastT=null,mode='all',vo=false,av=false,dof=false,escf=false,sv=false,near=null,view='list',ch=null,map=null,layer=null,PG=null,SEEN=new Set();
 $('city').insertAdjacentHTML('beforeend',stOpts());
@@ -411,7 +411,7 @@ function render(){
     +`<button class="tab${view=='map'?' on':''}" onclick="view=view=='map'?'list':'map';render()">🗺 Map</button><button class="tab" onclick="insM()">🔎 Inspectors</button>`;
   const r=list();
   $('rc').textContent=r.length+(r.length==1?' home':' homes');
-  $('grid').innerHTML=r.length?r.map(card).join(''):'<div class="empty">No listings yet. Agents and landlords can sign up and tap “+ List” to add the first one.</div>';
+  $('grid').innerHTML=r.length?r.map(card).join(''):'<div class="empty">No listings yet. Agents and owners can sign up and tap “+ List” to add the first one.</div>';
   drawMap(r);
 }
 function card(l){
@@ -443,7 +443,7 @@ function closeM(){curTh=null;FB=null;kmaps();if(ch){sb.removeChannel(ch);ch=null
 /* ---------- auth + account ---------- */
 function authM(up,role0){
   setTimeout(()=>{if(role0&&$('ar'))$('ar').value=role0},0);
-  openM(`<h2>${up?'Join Nesta':'Welcome back'}</h2>${up?`<input id="an" placeholder="Your name"><select id="ar"><option value="buyer">I want to buy or rent</option><option value="agent">I am an agent</option><option value="landlord">I am a landlord / owner</option><option value="inspector">I am an inspector</option></select>`:''}<input id="ae" type="email" placeholder="Email" autocomplete="email"><input id="ap" type="password" placeholder="Password (6+ characters)" autocomplete="${up?'new':'current'}-password"><button class="btn w" onclick="doAuth(${!!up})">${up?'Create account':'Sign in'}</button><p id="er" class="er"></p><p class="mu c" style="cursor:pointer" onclick="authM(${!up})">${up?'Have an account? Sign in':'New here? Create an account'}</p>`);
+  openM(`<h2>${up?'Join Nesta':'Welcome back'}</h2>${up?`<input id="an" placeholder="Your name"><select id="ar"><option value="buyer">I want to buy or rent</option><option value="agent">I am an agent</option><option value="landlord">I am an owner (selling or renting my own home)</option><option value="inspector">I am an inspector</option></select>`:''}<input id="ae" type="email" placeholder="Email" autocomplete="email"><input id="ap" type="password" placeholder="Password (6+ characters)" autocomplete="${up?'new':'current'}-password"><button class="btn w" onclick="doAuth(${!!up})">${up?'Create account':'Sign in'}</button><p id="er" class="er"></p><p class="mu c" style="cursor:pointer" onclick="authM(${!up})">${up?'Have an account? Sign in':'New here? Create an account'}</p>`);
 }
 async function doAuth(up){
   const email=$('ae').value.trim(),password=$('ap').value;let r;
@@ -528,7 +528,7 @@ async function del(id){
 }
 function postM(l){
   if(!me)return authM();
-  if(!['agent','landlord'].includes(prof?.role)){alert('Only agents and landlords can list properties. Create an account with that role.');return}
+  if(!['agent','landlord'].includes(prof?.role)){alert('Only agents and owners can list properties. Create an account with that role.');return}
   if(!isAdm&&(prof.kyc_level||0)<1){refreshProf().then(()=>{if((prof.kyc_level||0)>=1)postM(l);else{alert('Complete Basic Verification to start listing (5–10 mins).');kycM()}});return}
   EDIT=l||null;EM=l?[...(l.media||[])]:[];PG=l&&(l.pin_exact||exactLoc(l))?[l.lat,l.lng]:null;STEP=1;
   const ll=prof.role=='landlord',elig=(prof.role=='agent'&&(prof.kyc_level||0)>=2)||(ll&&(prof.kyc_level||0)>=1);
@@ -922,7 +922,7 @@ function alertsOn(){
 }
 
 /* ---------- customer care ---------- */
-const KINDS={tenancy:'Tenancy dispute',page:'Problem with the website',agent:'Report an agent',landlord:'Report a landlord',inspector:'Report an inspector',buyer:'Report a buyer / renter',other:'Something else'};
+const KINDS={tenancy:'Tenancy dispute',page:'Problem with the website',agent:'Report an agent',landlord:'Report an owner or landlord',inspector:'Report an inspector',buyer:'Report a buyer / renter',other:'Something else'};
 let CC0={};
 function careM(ctx){
   if(!me)return authM();
@@ -1007,14 +1007,14 @@ function vt(l){
 async function joinOwner(){
   if(!me)return authM(true,'landlord');
   await refreshProf();
-  if(prof?.role=='buyer'){alert('Switch your role to Landlord / owner in Settings first.');return settingsM()}
+  if(prof?.role=='buyer'){alert('Switch your role to Owner in Settings first.');return settingsM()}
   if(!isAdm&&(prof?.kyc_level||0)<1)return kycM();
   postM();
 }
 async function joinAgent(){
   if(!me)return authM(true,'agent');
   await refreshProf();
-  if(prof?.role=='buyer'){alert('Switch your role to Agent or Landlord in Settings first.');return settingsM()}
+  if(prof?.role=='buyer'){alert('Switch your role to Agent or Owner in Settings first.');return settingsM()}
   if(!isAdm&&(prof?.kyc_level||0)<1)return kycM();
   postM();
 }
