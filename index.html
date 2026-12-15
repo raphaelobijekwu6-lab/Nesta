@@ -361,7 +361,7 @@ async function setUser(u){
   }
   $('acb').textContent=prof?'👤 '+prof.name.split(' ')[0]:'Sign in';
   $('msgb').style.display=me?'inline-block':'none';
-  if(me){await loadChat();startRT();escCheck();leadPing();vaultPing();ssLoad();rentPing();refPing();appPing();huntPing();stayPing();huntBoot()}else{STN=0;STSEEN=false;RENTN=0;RENTSEEN=false;REFN=0;REFSEEN2=false;APPN=0;APPSEEN=false;HUNTN=0;HUNTSEEN=false;HUNTS=[];huntStop();SS=[];SSN=0;ssBadge();stopRT();TH=[];MG=[];RD={};updBadge()}
+  if(me){await loadChat();startRT();escCheck();leadPing();vaultPing();ssLoad();rentPing();refPing();appPing();huntPing();stayPing();collabPing();leadFlush();huntBoot()}else{COLN=0;COLSEEN=false;STN=0;STSEEN=false;RENTN=0;RENTSEEN=false;REFN=0;REFSEEN2=false;APPN=0;APPSEEN=false;HUNTN=0;HUNTSEEN=false;HUNTS=[];huntStop();SS=[];SSN=0;ssBadge();stopRT();TH=[];MG=[];RD={};updBadge()}
   render();
 }
 async function loadAll(){
@@ -373,7 +373,7 @@ async function loadAll(){
     sb.from('ratings').select('*').limit(1000)]);
   if(a.error){$('grid').innerHTML='<div class="empty">Could not load listings: '+esc(a.error.message)+'</div>';return}
   L=a.data||[];PM={};(b.data||[]).forEach(p=>PM[p.listing_id]=new Date(p.until).getTime());INS=c.data||[];RT={};(d.data||[]).forEach(r=>{(RT[r.inspector_id]=RT[r.inspector_id]||[]).push(r)});RTL={};(d2.data||[]).forEach(r=>{(RTL[r.inspector_id]=RTL[r.inspector_id]||[]).push(r)});render();
-  const q=new URLSearchParams(location.search).get('l');if(q&&!window._dl){window._dl=1;show(+q)}
+  const q=new URLSearchParams(location.search).get('l');if(q&&!window._dl){window._dl=1;const la=new URLSearchParams(location.search).get('a');if(la&&/^[0-9a-f-]{36}$/i.test(la)&&/^\d+$/.test(q)){try{sessionStorage.setItem('leadref',q+':'+la)}catch(e){}}show(+q);leadFlush()}
   if(!window._hb){window._hb=1;huntCapture();if(!me&&sessionStorage.getItem('hunt_code'))setTimeout(()=>{if(!me)huntBoot()},1500)}
   const pp=new URLSearchParams(location.search).get('p');if(pp&&!window._dp){window._dp=1;profileM(pp)}
   const rq=new URLSearchParams(location.search).get('r');if(rq&&/^[0-9a-f-]{36}$/i.test(rq)&&!window._dr){window._dr=1;renterM(rq)}
@@ -519,7 +519,7 @@ function show(id){
   </div>`,own?`<button class="btn o" onclick="inbox(${l.id})">💬 Messages${unrForListing(l.id)?' ('+unrForListing(l.id)+' new)':''}</button><button class="btn" onclick="editL(${l.id})">✏️ Edit listing</button>`:isGone(l)?`<div class="mu c" style="flex:1;padding:10px 0"><b>${l.status=='sold'?'Sold':'Rented'}</b> · no longer available</div><button class="btn" onclick="chat(${l.id})">💬 Message the lister</button>`:l.mode=='rent'&&l.rent_term=='short'?`<button class="btn" onclick="stGo()">🏨 Book your stay</button><button class="btn o" onclick="chat(${l.id})">💬 Ask the host</button>`:escOK(l)?`<div class="ctc"><button class="btn pay" onclick="escM(${l.id})">🔒 Pay Agency Fee Securely<small style="display:block;font-weight:400;font-size:11px;opacity:.9;margin-top:2px">Protected by Nesta Escrow</small></button><button class="btn o sm" onclick="bookM(${l.id})">Book Inspection</button></div>`:dealOK(l)?`<div class="ctc"><button class="btn pay" onclick="dealM(${l.id},'${l.owner_id}','pay')">🔒 Pay Securely with Nesta Escrow<small style="display:block;font-weight:400;font-size:11px;opacity:.9;margin-top:2px">Protected by Nesta Escrow</small></button><div class="row"><button class="btn o sm" onclick="bookM(${l.id})">🔎 Book Inspection</button><button class="btn o sm" onclick="chat(${l.id})">💬 Chat</button></div></div>`:`<button class="btn o" onclick="bookM(${l.id})">🔎 Book inspection</button><button class="btn" onclick="chat(${l.id})">💬 Chat with ${esc((p.name||'agent').split(' ')[0])}</button>`);
   if(me&&!own&&!VL[l.id]){VL[l.id]=1;sb.rpc('view_log',{lid:l.id}).then(()=>{},()=>{})}
   if(!own&&!VB[l.id]){VB[l.id]=1;let seen=false;try{seen=sessionStorage.getItem('vb'+l.id);sessionStorage.setItem('vb'+l.id,'1')}catch(e){}if(!seen)sb.rpc('view_bump',{lid:l.id}).then(()=>{},()=>{})}
-  setTimeout(()=>{if(isSale(l))saleChk(l);if(l.mode=='rent'&&l.rent_term=='short')stLoad(l);initDMap(l);if($('mpay'))calcPay(l.price);loadPH(l);if($('ownbox'))loadOwnProof(l);if($('vaultbox'))loadVault(l)},80);
+  setTimeout(()=>{if(isSale(l)){saleChk(l);collabLoad(l)}if(l.mode=='rent'&&l.rent_term=='short')stLoad(l);initDMap(l);if($('mpay'))calcPay(l.price);loadPH(l);if($('ownbox'))loadOwnProof(l);if($('vaultbox'))loadVault(l)},80);
 }
 async function del(id){
   if(!confirm('Delete this listing?'))return;
@@ -664,7 +664,7 @@ async function chat(id){
   if(!me)return authM();
   const l=L.find(x=>x.id==id);
   if(l.owner_id==me.id)return inbox(id);
-  let {data:t}=await sb.from('threads').select('id').eq('listing_id',id).eq('buyer_id',me.id).maybeSingle();
+  let {data:t}=await sb.from('threads').select('id').eq('listing_id',id).eq('buyer_id',me.id).eq('owner_id',l.owner_id).maybeSingle();
   if(!t){const r=await sb.from('threads').insert({listing_id:id,owner_id:l.owner_id}).select('id').single();if(r.error)return alert(r.error.message);t=r.data}
   thread(t.id);
 }
@@ -1303,7 +1303,7 @@ async function escPay(lid){
 async function escNotify(l,eid){
   try{
     const tot=feeItems(l).reduce((a,x)=>a+Number(x[1]),0);
-    let {data:t}=await sb.from('threads').select('id').eq('listing_id',l.id).eq('buyer_id',me.id).maybeSingle();
+    let {data:t}=await sb.from('threads').select('id').eq('listing_id',l.id).eq('buyer_id',me.id).eq('owner_id',l.owner_id).maybeSingle();
     if(!t){const r=await sb.from('threads').insert({listing_id:l.id,owner_id:l.owner_id}).select('id').single();t=r.data}
     if(t)await sb.from('messages').insert({thread_id:t.id,body:`🔒 I paid ${N(tot)} into ${ESC_NAME} (ref #${eid}). Please confirm the inspection or agreement with me.`});
   }catch(e){}
@@ -1973,7 +1973,7 @@ function agencyTxt(l){
   if(l.mode=='rent')return l.fees_disclosed?(Number(l.agency_fee)>0?N(l.agency_fee):'None'):'Not stated';
   return l.agency_fee_pct==null?'Not stated':Number(l.agency_fee_pct)==0?'None':l.agency_fee_pct+'% (about '+N(l.price*l.agency_fee_pct/100)+')';
 }
-const escFlagNote=l=>l.escrow_ready&&!isGone(l)?'<div class="note" style="margin:10px 0">🔒 <b>Escrow Available.</b> Pay through Nesta Escrow so your money is protected until you confirm.</div>':'';
+const escFlagNote=l=>l.escrow_ready&&!isGone(l)?'<div class="note" style="margin:10px 0">🔒 <b>Available via Nesta Escrow.</b> Pay through Nesta Escrow so your money is protected until you confirm.</div>':'';
 function qBox(l){
   if(!(me&&l.owner_id==me.id))return '';
   const q=lq(l),st=stale(l);
@@ -2303,6 +2303,8 @@ async function insightsM(tab){
 /* ---------- my listings: what is working ---------- */
 function insTip(r){
   const pr=pc(r.views,r.views_prev),stale=r.confirmed_at&&(Date.now()-new Date(r.confirmed_at))/864e5>=45;
+  const cp=CMP[r.listing_id];
+  if(cp&&!stale&&cp.avg_views>0&&r.views<cp.avg_views*0.7){return cp.price_diff_pct>=10?'Priced '+cp.price_diff_pct+'% above similar homes and getting fewer views than most. A price cut could bring more people.':'The price is in line with similar homes, but fewer people are looking. Better photos and a clearer title usually help.'}
   if(stale)return 'Confirm this listing is still available. Listings that are not confirmed for 45 days are marked as possibly gone.';
   if(r.days_listed>=7&&r.views==0)return 'No views yet. Check the photos and title, and share the link on WhatsApp.';
   if(r.views>=20&&r.enquiries==0)return 'Plenty of views but no messages. The price or the photos may be putting people off.';
@@ -2315,13 +2317,14 @@ async function insPerf(){
   if(error)return `<p class="mu">${esc(error.message)}</p>`;
   INSR=data||[];
   const hq=await sb.rpc('hunt_interest');HI=Object.fromEntries((hq.data||[]).map(x=>[x.listing_id,x]));
+  const cq=await sb.rpc('listing_compare',{p_days:INSD});CMP=Object.fromEntries((cq.error?[]:(cq.data||[])).map(x=>[x.listing_id,x]));
   const live=INSR.filter(r=>['active','under_offer'].includes(r.status)).sort((a,b)=>b.views-a.views||b.enquiries-a.enquiries),gone=INSR.length-live.length;
   const T=k=>live.reduce((s,r)=>s+Number(r[k]),0);
   INSS=new Set([...INSS].filter(id=>live.some(r=>r.listing_id==id)));
   const days=[7,30,90].map(d=>ab('insDays',d,'Last '+d+' days','btn sm'+(INSD==d?'':' o'))).join('');
   const rows=live.map(r=>{
     const tr=pc(r.views,r.views_prev),tip=insTip(r),sel=INSS.has(r.listing_id),loc=(r.area?r.area+', ':'')+r.city;
-    return `<div class="pf"><div class="t"><div><b>${esc(r.title)}</b><div class="mu">${esc(loc)}, ${N(r.price)}${r.mode=='rent'?' a year':''}${r.status=='under_offer'?', under offer':''}</div></div>${ab('insSel',r.listing_id,sel?'✓ Selected':'Select','btn sm'+(sel?'':' o'))}</div><div class="n"><span><b>${r.views}</b> views${tr!==null&&r.views_prev>0?' ('+(tr>=0?'+':'')+tr+'%)':''}</span><span><b>${r.enquiries}</b> enquiries</span><span><b>${r.saves}</b> saves</span><span><b>${r.escrow_starts}</b> escrow starts</span><span><b>${r.inspections}</b> inspections</span></div>${hiLine(r.listing_id)}${tip?`<div class="tip">${esc(tip)}</div>`:''}<div class="ra">${ab('insOpen',r.listing_id,'View listing','btn o sm')}</div></div>`;
+    return `<div class="pf"><div class="t"><div><b>${esc(r.title)}</b><div class="mu">${esc(loc)}, ${N(r.price)}${r.mode=='rent'?' a year':''}${r.status=='under_offer'?', under offer':''}</div></div>${ab('insSel',r.listing_id,sel?'✓ Selected':'Select','btn sm'+(sel?'':' o'))}</div><div class="n"><span><b>${r.views}</b> views${tr!==null&&r.views_prev>0?' ('+(tr>=0?'+':'')+tr+'%)':''}</span><span><b>${r.enquiries}</b> enquiries</span><span><b>${r.saves}</b> saves</span><span><b>${r.escrow_starts}</b> escrow starts</span><span><b>${r.inspections}</b> inspections</span></div>${cmpLine(r)}${hiLine(r.listing_id)}${tip?`<div class="tip">${esc(tip)}</div>`:''}<div class="ra">${ab('insOpen',r.listing_id,'View listing','btn o sm')}</div></div>`;
   }).join('');
   return `<div class="ra" style="margin:10px 0">${days}</div>
   <div class="rstat"><div><b>${T('views')}</b>views</div><div><b>${T('enquiries')}</b>enquiries</div><div><b>${T('escrow_starts')}</b>escrow starts</div><div><b>${T('saves')}</b>saves</div></div>
@@ -2411,6 +2414,7 @@ function toolsHTML(p){
   const add=(ic,title,desc,call,badge)=>t.push(`<button type="button" ${call}><span class="ti">${ic}</span><span class="tx"><b>${title}</b><small>${desc}</small></span>${badge?`<span class="tc">${badge}</span>`:''}</button>`);
   add('🤝','Deal rooms','Private room with each client for payments, notes and agreements','onclick="roomsM()"');
   if(['agent','landlord'].includes(r))add('📝','Rental applications','Review renters who applied, with their documents','data-act="appsM" data-id="0"',APPN?APPN+' new':'');
+  if(r=='agent')add('🤝','Agent collaboration','Homes open to agents, invitations and your commissions','data-act="cbHub" data-id="0"',COLN?COLN+' new':'');
   add('🏨','Stays and short-lets','Booking requests, your stays and your calendar','data-act="staysM" data-id="0"',STN?STN+' new':'');
   add('👥','House hunts','Search for a home together with family or friends',' data-act="huntsM" data-id="0"',HUNTN?HUNTN+' new':'');
   if(r!='buyer')add('📈','Client activity','See who is active and interested in your homes','onclick="leadsM()"',LEADN?LEADN+' hot':'');
@@ -3191,7 +3195,7 @@ function saleBlk(l){
   const v=vSeller(l),lv=lvl(l.profiles),own=me&&l.owner_id==me.id;
   const head=v?`<div class="note vsel"><b>✔ Verified Seller</b><br>${v.k=='owner'?'The owner is ID-checked, and Nesta reviewed their proof of ownership for this home.':'This agent passed Nesta\'s full identity and address check.'}<details style="margin-top:6px"><summary><b>What this means</b></summary><p class="mu" style="margin:6px 0 0"><b>What Nesta checked</b></p><ul class="plan"><li>${lv>=2?'Their ID and address, in the full check.':'Their ID, by hand.'}</li>${v.k=='owner'?'<li>A document they uploaded to show they own this home.</li>':''}<li>That the same home has not been listed twice by someone else.</li></ul><p class="mu" style="margin:6px 0 0"><b>What it does not mean</b></p><ul class="plan"><li>It is not a legal title search and not a guarantee of ownership.</li><li>It does not replace your own lawyer.</li></ul></details></div>`
     :own?'':`<div class="note"><b>This seller is not fully verified yet.</b><br><span class="mu">${lv>=1?'Their ID was checked by Nesta, but there is no proof of ownership yet.':'Nesta has not checked this seller yet.'} Ask for the title documents and use the checklist below before you pay anything.</span></div>`;
-  return `<div class="sec">${head}${own?'':'<div id="salechk"></div>'}</div>`;
+  return `<div class="sec">${head}<div id="collabbox"></div>${own?'':'<div id="salechk"></div>'}</div>`;
 }
 function saleTick(lid,id,on){
   const k='nchk'+lid;let a=[];try{a=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){}
@@ -3225,6 +3229,131 @@ function sellerHTML(c){
   const yrs=Math.floor((Date.now()-new Date(c.member_since))/31557600000),since=new Date(c.member_since).toLocaleDateString('en-NG',{month:'short',year:'numeric'});
   const docs=c.active_n?(c.docs_n>=c.active_n?'✔ On file for every home for sale':c.docs_n+' of '+c.active_n+' homes for sale have documents on file'):'';
   return `<div class="sec"><h3>Seller record</h3><div class="kv"><div><span>Homes sold on Nesta</span><b>${c.sold_n}</b></div><div><span>Closed through escrow</span><b>${c.sold_escrow_n}</b></div><div><span>Typical time to sell</span><b>${c.sold_n>=2&&c.avg_days!=null?c.avg_days+' days':'Not enough sales yet'}</b></div><div><span>On Nesta since</span><b>${esc(since)}${yrs>=1?' ('+yrs+(yrs==1?' year':' years')+')':''}</b></div></div>${docs?`<p style="margin:6px 0">🗄 Title documents: ${esc(docs)}</p>`:''}${c.owner_checked_n?`<p style="margin:6px 0">🛡 Proof of ownership checked on ${c.owner_checked_n} of ${c.active_n} homes for sale</p>`:''}<p class="mu" style="font-size:12px">"Homes sold" counts homes the seller marked as sold. "Closed through escrow" counts those with a released escrow payment. Nesta does not check the rest.</p></div>`;
+}
+
+/* ===== Agent collaboration and "compared with similar homes" (patch 36) ===== */
+const CMODE={direct:'Direct. I market it myself',one_agent:'One verified agent',multi_agent:'Several verified agents'};
+const CST={active:'Marketing this home',invited:'Invitation sent',requested:'Asked to market this home',declined:'Declined',ended:'Ended'};
+const CCS={owed:'Owed',paid:'Marked paid by the owner',confirmed:'Paid and confirmed',disputed:'Disputed'};
+const cTerms=(t,v)=>t=='percent'?Number(v)+'% of the sale price':N(v)+' fixed';
+let COLN=0,COLSEEN=false,COLAGS=[],COLL=null,CBSEL='direct',CBR=[],CBT=null,CMP={};
+const cmpLine=r=>{
+  const c=CMP[r.listing_id];if(!c)return '';
+  const d=c.price_diff_pct,w=d===0?'in line with':d>0?d+'% above':Math.abs(d)+'% below';
+  return `<div class="mu" style="font-size:13px">Priced ${w} similar homes in ${c.scope=='area'?'your area':'your city'} (typical ${nS(c.median_price)}, ${c.similar_n} homes). Views: ${r.views} here, ${c.avg_views} on average for similar homes.</div>`;
+};
+/* ---------- on a listing page ---------- */
+async function collabLoad(l){
+  const el=$('collabbox');if(!el)return;COLL=l;
+  const r=await sb.rpc('listing_agents_public',{p_lid:l.id});COLAGS=r.error?[]:(r.data||[]);
+  if(!$('collabbox'))return;
+  const own=me&&l.owner_id==me.id;let h='';
+  if(COLAGS.length)h+=`<h3>Marketed by</h3><p class="mu" style="margin-top:0">${COLAGS.length==1?'This agent is a Full-verified Nesta agent':'These agents are Full-verified Nesta agents'} marketing this home for the owner. You can ask any of them.</p>`+COLAGS.map((a,i)=>`<div class="note"><b>${esc(a.name)}</b>${a.agency?'<div class="mu">'+esc(a.agency)+'</div>':''}<div style="margin:4px 0;color:var(--ac);font-weight:600">★ Nesta Verified</div>${own?'':`<div class="row">${ab('collabChat',i,'💬 Chat with '+esc(a.name.split(' ')[0]),'btn o sm')}</div>`}</div>`).join('');
+  if(own&&prof?.role=='landlord')h+=`<div class="note"><b>Who markets this home</b><br>${esc(CMODE[l.collab||'direct']||CMODE.direct)}${COLAGS.length?', '+COLAGS.length+' active':''}<div class="row" style="margin-top:8px">${ab('collabOwn',l.id,'🤝 Agents and commission','btn o')}</div></div>`;
+  el.innerHTML=h;
+}
+ACT.collabChat=async i=>{
+  if(!me)return authM();
+  const a=COLAGS[i];if(!a||!COLL)return;
+  const {data,error}=await sb.rpc('collab_chat',{p_lid:COLL.id,p_agent:a.agent_id});if(error)return alert(error.message);
+  await loadChat();thread(data);
+};
+function leadFlush(){
+  if(!me)return;let v=null;try{v=sessionStorage.getItem('leadref');if(v)sessionStorage.removeItem('leadref')}catch(e){}
+  if(!v)return;const p=v.split(':');if(p.length!=2||!/^\d+$/.test(p[0]))return;
+  sb.rpc('lead_touch',{p_lid:+p[0],p_agent:p[1]}).then(()=>{},()=>{});
+}
+/* ---------- the owner's page ---------- */
+ACT.collabOwn=id=>collabM(id);
+async function collabM(lid){
+  if(!me)return authM();
+  const l=L.find(x=>x.id==lid);if(!l)return;COLL=l;
+  const [c,ag,cm]=await Promise.all([sb.from('listing_collab').select('*').eq('listing_id',lid).maybeSingle(),sb.from('listing_agents').select('*').eq('listing_id',lid).order('created_at'),sb.from('collab_commissions').select('*').eq('listing_id',lid).maybeSingle()]);
+  const C=c.data,A=(ag.data||[]).filter(x=>['active','invited','requested'].includes(x.state)),CM=cm.data;
+  const ids=A.map(x=>x.agent_id).concat(CM?[CM.agent_id]:[]),pf=ids.length?await sb.from('profiles').select('id,name,agency').in('id',ids):{data:[]},P=Object.fromEntries((pf.data||[]).map(x=>[x.id,x]));
+  CBSEL=l.collab||'direct';CBT=C;
+  const cap=CBSEL=='one_agent'?1:(C?.max_agents||5),canInvite=CBSEL!='direct'&&C&&A.length<cap;
+  const agRow=x=>`<div class="note"><b>${esc(P[x.agent_id]?.name||'Agent')}</b>${P[x.agent_id]?.agency?'<div class="mu">'+esc(P[x.agent_id].agency)+'</div>':''}<div>${esc(CST[x.state])}${x.state=='active'?' on '+esc(cTerms(x.comm_type,x.comm_value)):''}</div><div class="row" style="margin-top:6px">${x.state=='requested'?ab('cbYes',x.id,'Approve','btn sm')+ab('cbNo',x.id,'Decline','btn o sm'):ab('cbEnd',x.id,x.state=='active'?'End their role':'Cancel invitation','btn o sm')}</div></div>`;
+  const cmH=CM?`<h3>Commission</h3><div class="note"><b>${N(CM.amount)}</b> owed to ${esc(P[CM.agent_id]?.name||'the agent')}<br><span class="mu">${esc(cTerms(CM.comm_type,CM.comm_value))} of ${N(CM.sale_price)}. ${CM.reason=='brought'?'They brought the buyer.':'They held the listing as sole agent.'}</span><br><b>${esc(CCS[CM.state])}</b>${CM.dispute_note?'<br>The agent says: '+esc(CM.dispute_note):''}${['owed','disputed'].includes(CM.state)?`<div class="row" style="margin-top:8px">${ab('cbPaid',CM.id,'I have paid the agent','btn')}</div>`:''}</div>`:'';
+  const sale=CBSEL!='direct'&&!CM&&['active','under_offer','sold'].includes(l.status)?`<h3>Record the sale</h3><p class="mu" style="margin-top:0">When the home is sold, tell us who bought it. Nesta works out who is owed commission using the rules above.</p>${ab('cbSale',l.id,'Record the sale','btn o w')}`:'';
+  openF('🤝 Agents and commission',`<p class="mu" style="margin-top:0"><b>${esc(l.title)}</b></p>
+  <h3>How should this home be marketed?</h3><div class="tabs" style="margin-top:0">${['direct','one_agent','multi_agent'].map((k,i)=>ab('cbMode',i+1,['Direct','One agent','Several agents'][i],'tab'+(CBSEL==k?' on':''))).join('')}</div>
+  <div id="cb_rule" class="note"></div>
+  <div id="cb_form"><div class="row"><div><label class="mu">Commission</label><select id="cb_t">${opt('percent','Percentage of the price',C?.comm_type||'percent')}${opt('fixed','Fixed amount (₦)',C?.comm_type||'percent')}</select></div><div><label class="mu">Amount</label><input id="cb_v" type="number" inputmode="decimal" step="0.5" min="0.5" value="${C?Number(C.comm_value):''}" placeholder="For example 5"></div></div>
+  <div id="cb_ap"><label class="mu">The agent earns commission on</label><select id="cb_a">${opt('brought','Buyers they bring (recommended)',C?.applies_to||'brought')}${opt('any','Any sale while they hold the listing',C?.applies_to||'brought')}</select></div>
+  <div id="cb_mx"><label class="mu">Most agents at one time</label><select id="cb_m">${[2,3,4,5,6,8,10].map(n=>opt(n,n,C?.max_agents||5)).join('')}</select></div>
+  <textarea id="cb_n" rows="2" maxlength="300" placeholder="Anything agents should know (optional)">${esc(C?.note||'')}</textarea></div>
+  ${ab('cbSave',l.id,'Save','btn w')}
+  ${CBSEL!='direct'&&C?`<h3>Agents</h3>${A.map(agRow).join('')||'<p class="mu" style="margin-top:0">No agents yet.</p>'}${canInvite?`<h4 style="margin:12px 0 4px">Invite a verified agent</h4><input id="cb_q" placeholder="Search a Full-verified agent by name" oninput="cbSearch()" autocomplete="off"><div id="cb_r"></div>`:''}${CBSEL=='multi_agent'?'<p class="mu" style="font-size:13px">Agents can also ask to market your home from their Agent collaboration page. You approve each one.</p>':''}`:''}
+  ${sale}${cmH}
+  <p class="mu" style="font-size:12px;margin-top:14px">Commission is agreed between you and the agent and tracked here. Nesta does not hold or pay it. Only Full-verified agents can take part, and the commission cannot be changed while an agent is active.</p>`,null);
+  cbShow();
+}
+function cbShow(){
+  const m=CBSEL,f=$('cb_form'),r=$('cb_rule');if(!f)return;
+  f.style.display=m=='direct'?'none':'block';$('cb_ap').style.display=m=='one_agent'?'block':'none';$('cb_mx').style.display=m=='multi_agent'?'block':'none';
+  document.querySelectorAll('.tabs .tab').forEach((b,i)=>b.classList.toggle('on',['direct','one_agent','multi_agent'][i]==m));
+  r.innerHTML={direct:'<b>Direct.</b> Only you market this home. No commission is owed to anyone.',one_agent:'<b>One verified agent.</b> You invite one Full-verified agent. You choose whether they earn commission only on buyers they bring, or on any sale while they hold the listing.',multi_agent:'<b>Several verified agents.</b> Full-verified agents can ask to market your home, and you approve each one. Every agent gets a tracking link and can chat with buyers. <b>The agent who first brought the buyer earns the commission.</b> If the buyer came on their own, nobody is owed.'}[m];
+}
+ACT.cbMode=i=>{CBSEL=['direct','one_agent','multi_agent'][i-1];cbShow()};
+ACT.cbSave=async id=>{
+  const m=CBSEL,a={p_lid:id,p_mode:m};
+  if(m!='direct'){a.p_type=$('cb_t').value;a.p_value=parseFloat($('cb_v').value);if(!(a.p_value>0))return alert('Enter the commission amount');a.p_applies=m=='one_agent'?$('cb_a').value:'brought';a.p_max=+$('cb_m').value||5;a.p_note=($('cb_n').value||'').trim()||null}
+  const {error}=await sb.rpc('collab_set',a);if(error)return alert(error.message);
+  await loadAll();collabM(id);
+};
+let CBQT=null;
+function cbSearch(){clearTimeout(CBQT);CBQT=setTimeout(async()=>{const q=($('cb_q')||{value:''}).value.trim(),e=$('cb_r');if(!e)return;if(q.length<2){e.innerHTML='';return}const {data,error}=await sb.rpc('agent_search',{q});if(error){e.innerHTML='';return}CBR=data||[];e.innerHTML=CBR.length?CBR.map((x,i)=>`<div class="note" style="display:flex;gap:8px;justify-content:space-between;align-items:center"><span><b>${esc(x.name)}</b>${x.agency?'<br><span class="mu">'+esc(x.agency)+'</span>':''}</span>${ab('cbInv',i,'Invite','btn sm')}</div>`).join(''):'<p class="mu">No Full-verified agent found with that name.</p>'},300)}
+ACT.cbInv=async i=>{const a=CBR[i];if(!a)return;const {error}=await sb.rpc('collab_invite',{p_lid:COLL.id,p_agent:a.id});if(error)return alert(error.message);collabM(COLL.id)};
+ACT.cbYes=async id=>{const {error}=await sb.rpc('collab_answer',{p_id:id,p_yes:true});if(error)return alert(error.message);collabM(COLL.id)};
+ACT.cbNo=async id=>{const {error}=await sb.rpc('collab_answer',{p_id:id,p_yes:false});if(error)return alert(error.message);collabM(COLL.id)};
+ACT.cbEnd=async id=>{if(!confirm('End this? Buyers the agent already brought still count for them for 60 days.'))return;const {error}=await sb.rpc('collab_end',{p_id:id});if(error)return alert(error.message);COLL&&me&&L.find(x=>x.id==COLL.id)&&COLL.owner_id==me.id?collabM(COLL.id):collabHub()};
+ACT.cbSale=async id=>{
+  const {data,error}=await sb.rpc('collab_buyers',{p_lid:id});if(error)return alert(error.message);const l=L.find(x=>x.id==id);
+  openF('Record the sale',`<p class="mu" style="margin-top:0">Who bought <b>${esc(l.title)}</b>? ${CBSEL=='multi_agent'?'The agent who first brought that buyer earns the commission.':'The agent is paid according to your rule.'}</p><select id="cs_b"><option value="">Someone else, or I sold it myself</option>${(data||[]).map(b=>`<option value="${esc(b.buyer_id)}">${esc(b.name)} (came through ${esc(b.source)})</option>`).join('')}</select><label class="mu">Price it sold for (₦)</label><input id="cs_p" type="number" inputmode="numeric" min="1" value="${Math.round(l.sold_price||l.price)}">${ab('cbClose',id,'Mark as sold and work out the commission','btn w')}`,()=>collabM(id));
+};
+ACT.cbClose=async(id,b)=>{
+  const p=parseFloat($('cs_p').value);if(!(p>0))return alert('Enter the price it sold for');if(!confirm('Mark this home as sold for '+N(p)+'?'))return;
+  b.disabled=true;const {data,error}=await sb.rpc('collab_close',{p_lid:id,p_buyer:$('cs_b').value||null,p_price:p});if(error){b.disabled=false;return alert(error.message)}
+  await loadAll();toast(data?'✔ Sold. A commission is now owed.':'✔ Sold. No commission is owed.',0,()=>{});collabM(id);
+};
+ACT.cbPaid=async id=>{if(!confirm('Confirm that you have paid the agent their commission?'))return;const {error}=await sb.rpc('collab_mark_paid',{p_cid:id});if(error)return alert(error.message);collabM(COLL.id)};
+/* ---------- the agent's page ---------- */
+ACT.cbHub=()=>collabHub();
+async function collabHub(){
+  if(!me)return authM();
+  const [mine,open,cms,ld]=await Promise.all([sb.from('listing_agents').select('*').eq('agent_id',me.id).order('created_at',{ascending:false}).limit(100),sb.rpc('collab_open_list'),sb.from('collab_commissions').select('*').eq('agent_id',me.id).order('created_at',{ascending:false}).limit(50),sb.from('listing_leads').select('listing_id').eq('agent_id',me.id)]);
+  const M=mine.data||[],O=open.error?[]:(open.data||[]),CM=cms.data||[],LD={};(ld.data||[]).forEach(x=>LD[x.listing_id]=(LD[x.listing_id]||0)+1);
+  const ids=[...new Set(M.map(x=>x.listing_id).concat(CM.map(x=>x.listing_id)))],ls=ids.length?await sb.from('listings').select('id,title,price,city,area,status').in('id',ids):{data:[]},LT=Object.fromEntries((ls.data||[]).map(x=>[x.id,x]));
+  const tc=ids.length?await sb.from('listing_collab').select('*').in('listing_id',ids):{data:[]},TC=Object.fromEntries((tc.data||[]).map(x=>[x.listing_id,x]));
+  const inv=M.filter(x=>x.state=='invited'),req=M.filter(x=>x.state=='requested'),act=M.filter(x=>x.state=='active');
+  const tx=x=>{const t=x.state=='active'?x:TC[x.listing_id];return t?cTerms(t.comm_type,t.comm_value)+(t.applies_to=='any'?', on any sale':', on buyers you bring'):''};
+  const invH=inv.length?`<h3>Invitations</h3>${inv.map(x=>`<div class="note"><b>${esc(LT[x.listing_id]?.title||'Home')}</b><br><span class="mu">${esc(tx(x))}</span><div class="row" style="margin-top:8px">${ab('cbAccept',x.id,'Accept','btn sm')}${ab('cbDecline',x.id,'Decline','btn o sm')}</div></div>`).join('')}`:'';
+  const actH=`<h3>Homes you market</h3>${act.map(x=>`<div class="note"><b>${esc(LT[x.listing_id]?.title||'Home')}</b>${LT[x.listing_id]?'<br><span class="mu">'+esc(LT[x.listing_id].city)+', '+N(LT[x.listing_id].price)+'</span>':''}<br><span class="mu">${esc(tx(x))}. ${LD[x.listing_id]||0} ${LD[x.listing_id]==1?'buyer':'buyers'} credited to you.</span><div class="row" style="margin-top:8px">${ab('cbLink',x.listing_id,'Copy my link','btn sm')}${ab('insOpen',x.listing_id,'View listing','btn o sm')}${ab('cbEnd',x.id,'Leave','btn o sm')}</div></div>`).join('')||'<p class="mu" style="margin-top:0">You are not marketing any homes yet.</p>'}${act.length?'<p class="mu" style="font-size:13px">Share your own link. Anyone who opens the home through it, and signs in, is credited to you. Buyers can also chat with you from the listing page.</p>':''}`;
+  const reqH=req.length?`<h3>Your requests</h3>${req.map(x=>`<div class="note"><b>${esc(LT[x.listing_id]?.title||'Home')}</b><br><span class="mu">Waiting for the owner</span><div class="row" style="margin-top:8px">${ab('cbEnd',x.id,'Withdraw','btn o sm')}</div></div>`).join('')}`:'';
+  const opH=`<h3>Homes open to agents</h3>${O.map(x=>`<div class="note"><b>${esc(x.title)}</b><br><span class="mu">${esc((x.area?x.area+', ':'')+x.city)}, ${N(x.price)}. Commission ${esc(cTerms(x.comm_type,x.comm_value))}, on buyers you bring. ${x.agents_n} ${x.agents_n==1?'agent':'agents'} so far.</span><div class="row" style="margin-top:8px">${ab('cbAsk',x.listing_id,'Ask to market this home','btn sm')}${ab('insOpen',x.listing_id,'View','btn o sm')}</div></div>`).join('')||'<p class="mu" style="margin-top:0">No homes are open to agents right now.</p>'}`;
+  const cmH=CM.length?`<h3>Commissions</h3>${CM.map(x=>`<div class="note"><b>${N(x.amount)}</b> for ${esc(LT[x.listing_id]?.title||'a home')}<br><span class="mu">${esc(cTerms(x.comm_type,x.comm_value))} of ${N(x.sale_price)}</span><br><b>${esc(CCS[x.state])}</b>${x.dispute_note?'<br>'+esc(x.dispute_note):''}<div class="row" style="margin-top:8px">${x.state=='paid'?ab('cbOk',x.id,'I received it','btn sm'):''}${['owed','paid'].includes(x.state)?ab('cbDis',x.id,'Something is wrong','btn o sm'):''}</div></div>`).join('')}`:'';
+  openF('🤝 Agent collaboration',`<p class="mu" style="margin-top:0">Owners can invite you to market their homes, or open them to several agents. You earn the agreed commission when a buyer you brought buys. Only Full-verified agents can take part.</p>${invH}${actH}${reqH}${opH}${cmH}`,null);
+}
+ACT.cbAccept=async id=>{const {error}=await sb.rpc('collab_answer',{p_id:id,p_yes:true});if(error)return alert(error.message);collabHub()};
+ACT.cbDecline=async id=>{const {error}=await sb.rpc('collab_answer',{p_id:id,p_yes:false});if(error)return alert(error.message);collabHub()};
+ACT.cbAsk=async id=>{const {error}=await sb.rpc('collab_request',{p_lid:id});if(error)return alert(error.message);collabHub()};
+ACT.cbOk=async id=>{const {error}=await sb.rpc('collab_confirm',{p_cid:id});if(error)return alert(error.message);collabHub()};
+ACT.cbDis=async id=>{const n=prompt('What is wrong? For example: I have not received it yet');if(n===null)return;const {error}=await sb.rpc('collab_dispute',{p_cid:id,p_note:n.trim()});if(error)return alert(error.message);collabHub()};
+ACT.cbLink=async id=>{const u=location.origin+location.pathname+'?l='+id+'&a='+me.id;if(navigator.share){try{await navigator.share({title:'A home on Nesta',url:u})}catch(e){}}else{try{await navigator.clipboard.writeText(u);toast('✔ Your link is copied',0,()=>{})}catch(e){prompt('Copy your link',u)}}};
+async function collabPing(){
+  try{
+    if(!me){COLN=0;return}
+    let n=0;
+    if(prof?.role=='agent'){
+      const [a,b]=await Promise.all([sb.from('listing_agents').select('id',{count:'exact',head:true}).eq('agent_id',me.id).eq('state','invited'),sb.from('collab_commissions').select('id',{count:'exact',head:true}).eq('agent_id',me.id).eq('state','paid')]);
+      n=(a.count||0)+(b.count||0);
+    }else if(prof?.role=='landlord'){
+      const a=await sb.from('listing_agents').select('id',{count:'exact',head:true}).eq('state','requested');n=a.count||0;
+    }
+    COLN=n;
+    if(n&&!COLSEEN){COLSEEN=true;toast('🤝 '+n+(n==1?' agent collaboration item needs':' agent collaboration items need')+' your attention',0,prof?.role=='agent'?collabHub:()=>{})}
+  }catch(e){COLN=0}
 }
 
 async function tenM(){
